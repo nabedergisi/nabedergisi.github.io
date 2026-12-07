@@ -23,10 +23,10 @@
     slideIndex: 0,
     hudVisible: true,
     thumbsOpen: false,
-    observer: null,
+    introPending: false,
     track: {
       x: 0,
-      rafId: null
+      anim: null
     },
     zoom: {
       active: false,
@@ -310,16 +310,17 @@
       }
     }
 
+    state.introPending = true;
     buildReaderTrack(issue);
     goToPage(state.currentPage, false);
     updatePageIndicators(state.currentPage);
     preloadAround(state.currentPage);
-    flashEdgeZonesIntro();
 
     document.title = `${issue.title} · Nabe Dergisi`;
   }
 
   function flashEdgeZonesIntro() {
+    if (!state.activeIssue) return;
     [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => {
       if (!el) return;
       el.classList.remove('is-intro', 'is-pulse');
@@ -345,12 +346,8 @@
     if (state.thumbsOpen) closeThumbs(true);
     resetZoom(false);
 
-    if (state.observer) {
-      state.observer.disconnect();
-      state.observer = null;
-    }
-
     state.activeIssue = null;
+    state.introPending = false;
     stopTrackAnim();
     clearTimeout(state.edgeIntroTimer);
     [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro', 'is-pulse'));
@@ -393,11 +390,6 @@
      ------------------------------------------------------------------------ */
 
   function buildReaderTrack(issue) {
-    if (state.observer) {
-      state.observer.disconnect();
-      state.observer = null;
-    }
-
     const frag = document.createDocumentFragment();
 
     for (let p = 1; p <= issue.pages; p++) {
@@ -423,9 +415,19 @@
       const markLoaded = () => {
         img.classList.add('is-loaded');
         placeholder.classList.add('is-hidden');
+        if (state.introPending && p === state.currentPage) {
+          state.introPending = false;
+          requestAnimationFrame(() => flashEdgeZonesIntro());
+        }
       };
 
-      img.addEventListener('load', markLoaded);
+      img.addEventListener('load', () => {
+        if (typeof img.decode === 'function') {
+          img.decode().catch(() => {}).finally(markLoaded);
+        } else {
+          markLoaded();
+        }
+      });
       img.addEventListener('error', () => {
         const tries = Number(img.dataset.retries || '0');
         if (tries < 3) {
@@ -484,8 +486,6 @@
 
     dom.readerTrack.innerHTML = '';
     dom.readerTrack.appendChild(frag);
-
-    setupIntersectionObserver();
   }
 
   function loadPageImage(pageNum, highPriority = false) {
@@ -502,6 +502,7 @@
     if (img.complete && img.naturalWidth > 0) {
       img.classList.add('is-loaded');
       if (placeholder) placeholder.classList.add('is-hidden');
+      if (typeof img.decode === 'function') img.decode().catch(() => {});
     }
   }
 
@@ -509,7 +510,7 @@
     if (!state.activeIssue) return;
     const max = state.activeIssue.pages;
     loadPageImage(pageNum, true);
-    const offsets = [1, 2, -1, 3, -2];
+    const offsets = [1, -1, 2, -2, 3];
     for (const d of offsets) {
       const target = pageNum + d;
       if (target >= 1 && target <= max) {
@@ -518,29 +519,8 @@
     }
   }
 
-  function setupIntersectionObserver() {
-    state.observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const p = Number(entry.target.dataset.page);
-            if (p && state.activeIssue && p <= state.activeIssue.pages) {
-              loadPageImage(p, false);
-            }
-          }
-        }
-      },
-      {
-        root: dom.readerStage,
-        rootMargin: '120%'
-      }
-    );
-
-    dom.readerTrack.querySelectorAll('.page-slide').forEach((el) => state.observer.observe(el));
-  }
-
   /* ------------------------------------------------------------------------
-     Sayfa Gezintisi — Gecikmesiz, Sabit Hızlı, Yavaş ve Akıcı rAF Motoru
+     Sayfa Gezintisi — Donanım GPU Kompozitör (WAAPI) Akıcı Geçiş Motoru
      ------------------------------------------------------------------------ */
 
   function slideWidth() {
@@ -551,75 +531,112 @@
     return state.activeIssue ? state.activeIssue.pages : 0;
   }
 
-  function stopTrackAnim() {
-    if (state.track.rafId) {
-      cancelAnimationFrame(state.track.rafId);
-      state.track.rafId = null;
+  function updateVisibleSlides(centerA, centerB = centerA) {
+    const minVisible = Math.min(centerA, centerB) - 1;
+    const maxVisible = Math.max(centerA, centerB) + 1;
+    const slides = dom.readerTrack.children;
+    for (let i = 0; i < slides.length; i++) {
+      const offscreen = i < minVisible || i > maxVisible;
+      slides[i].classList.toggle('is-offscreen', offscreen);
     }
   }
 
-  function applyTrackX(x) {
+  function getLiveTrackX() {
+    try {
+      const style = window.getComputedStyle(dom.readerTrack).transform;
+      if (style && style !== 'none') {
+        return new DOMMatrix(style).m41;
+      }
+    } catch {
+      // fallback
+    }
+    return state.track.x;
+  }
+
+  function stopTrackAnim() {
+    if (state.track.anim) {
+      const liveX = getLiveTrackX();
+      state.track.anim.onfinish = null;
+      state.track.anim.cancel();
+      state.track.anim = null;
+      state.track.x = liveX;
+      dom.readerTrack.style.transform = `translate3d(${liveX}px, 0, 0)`;
+    }
+  }
+
+  function setTrackPosition(x) {
+    stopTrackAnim();
     state.track.x = x;
     dom.readerTrack.style.transition = 'none';
     dom.readerTrack.style.transform = `translate3d(${x}px, 0, 0)`;
   }
 
-  function setTrackPosition(x) {
-    stopTrackAnim();
-    applyTrackX(x);
-  }
-
-  function animateTrackTo(targetX, durationMs, curve = 'sine') {
+  function animateTrackTo(targetX, durationMs, onDone) {
     stopTrackAnim();
     const startX = state.track.x;
     const delta = targetX - startX;
-    if (durationMs <= 0 || Math.abs(delta) < 0.5) {
-      applyTrackX(targetX);
+    if (durationMs <= 0 || Math.abs(delta) < 0.5 || typeof dom.readerTrack.animate !== 'function') {
+      setTrackPosition(targetX);
+      if (onDone) onDone();
       return;
     }
 
-    const startTime = performance.now();
-    const tick = (now) => {
-      const t = Math.max(0, Math.min(1, (now - startTime) / durationMs));
-      let eased;
-      if (curve === 'out') {
-        // Sürükleme bırakınca yumuşak ve yavaşça süzülerek durur
-        eased = 1 - Math.pow(1 - t, 1.8);
-      } else {
-        // Kenar dokunuşunda baştan sona sakin, ağır, eşit tempolu akış
-        eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
+    const anim = dom.readerTrack.animate(
+      [
+        { transform: `translate3d(${startX}px, 0, 0)` },
+        { transform: `translate3d(${targetX}px, 0, 0)` }
+      ],
+      {
+        duration: durationMs,
+        easing: 'cubic-bezier(0.37, 0, 0.23, 1)',
+        fill: 'forwards'
       }
-      applyTrackX(startX + delta * eased);
-      if (t < 1) {
-        state.track.rafId = requestAnimationFrame(tick);
-      } else {
-        state.track.rafId = null;
-      }
-    };
+    );
 
-    state.track.rafId = requestAnimationFrame(tick);
+    state.track.anim = anim;
+    anim.onfinish = () => {
+      if (state.track.anim !== anim) return;
+      state.track.anim = null;
+      state.track.x = targetX;
+      dom.readerTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+      anim.cancel();
+      if (onDone) onDone();
+    };
   }
 
-  function goToSlide(index, durationMs = 1200, curve = 'sine') {
+  function goToSlide(index, durationMs = 1150) {
     if (!state.activeIssue) return;
     resetZoom(false);
+    const prevIdx = state.slideIndex;
     const clampedIdx = Math.max(0, Math.min(index, maxSlideIndex()));
     state.slideIndex = clampedIdx;
     const targetX = -clampedIdx * slideWidth();
+    const pageNum = Math.min(clampedIdx + 1, state.activeIssue.pages);
+
+    // Sadece aktif geçişteki sayfaları GPU'da görünür tut, uzak sayfaları gizle
+    updateVisibleSlides(prevIdx, clampedIdx);
+    loadPageImage(pageNum, true);
+
     if (durationMs > 0) {
-      animateTrackTo(targetX, durationMs, curve);
+      updatePageIndicators(pageNum);
+      state.currentPage = pageNum;
+      recordProgress(state.activeIssue, pageNum);
+      animateTrackTo(targetX, durationMs, () => {
+        if (!state.activeIssue) return;
+        updateVisibleSlides(clampedIdx, clampedIdx);
+        preloadAround(pageNum);
+      });
     } else {
       setTrackPosition(targetX);
+      updateVisibleSlides(clampedIdx, clampedIdx);
+      setCurrentPage(pageNum);
     }
-
-    const pageNum = Math.min(clampedIdx + 1, state.activeIssue.pages);
-    setCurrentPage(pageNum);
   }
 
   function goToPage(pageNum, smooth = true) {
     if (!state.activeIssue) return;
     const clamped = Math.max(1, Math.min(pageNum, state.activeIssue.pages));
-    goToSlide(clamped - 1, smooth ? 1200 : 0, 'sine');
+    goToSlide(clamped - 1, smooth ? 1150 : 0);
   }
 
   function setCurrentPage(pageNum) {
@@ -934,7 +951,7 @@
         lastTapTime = 0;
         if (state.activeIssue && state.slideIndex < maxSlideIndex()) {
           pulseEdgeZone('right');
-          goToSlide(state.slideIndex + 1, 1200, 'sine');
+          goToSlide(state.slideIndex + 1, 1150);
         }
         return;
       }
@@ -943,7 +960,7 @@
         lastTapTime = 0;
         if (state.slideIndex > 0) {
           pulseEdgeZone('left');
-          goToSlide(state.slideIndex - 1, 1200, 'sine');
+          goToSlide(state.slideIndex - 1, 1150);
         }
         return;
       }
@@ -972,10 +989,10 @@
         else closeReader(false);
       } else if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
-        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, 1200, 'sine');
+        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, 1150);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, 1200, 'sine');
+        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, 1150);
       } else if (e.key.toLowerCase() === 'g') {
         if (state.thumbsOpen) closeThumbs(false);
         else openThumbs(false);
