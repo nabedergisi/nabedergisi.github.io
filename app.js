@@ -296,7 +296,7 @@
     state.hudVisible = true;
     resetZoom(false);
 
-    dom.readerIssueNum.textContent = `№ ${pad3(issue.id)}`;
+    dom.readerIssueNum.textContent = `No ${pad3(issue.id)}`;
     dom.readerIssueTitle.textContent = issue.title;
     dom.pageSlider.max = String(issue.pages);
     dom.pageSlider.value = String(state.currentPage);
@@ -463,7 +463,7 @@
     epilogue.dataset.page = String(issue.pages + 1);
     epilogue.innerHTML = `
       <div class="epilogue-card">
-        <span class="epilogue-kicker">SAYI SONU · № ${pad3(issue.id)}</span>
+        <span class="epilogue-kicker">SAYI SONU · No ${pad3(issue.id)}</span>
         <h3 class="epilogue-title">${escapeHTML(issue.title)}</h3>
         <p class="epilogue-verse">${escapeHTML(issue.nabe)}</p>
         <div class="epilogue-actions">

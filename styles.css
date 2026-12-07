@@ -849,7 +849,7 @@ img {
   transform: translateX(-50%) scale(0.95);
 }
 
-/* Kenar dokunma alanı görsel efekti (dergi açılışında 1 sn parlar) */
+/* Kenar dokunma alanı görsel efekti (dergi açılışında görselden 1.5 sn sonra 2 sn görünür) */
 .edge-zone {
   position: fixed;
   top: 0;
@@ -857,33 +857,19 @@ img {
   width: 26vw;
   z-index: 112;
   pointer-events: none;
-  display: flex;
-  align-items: center;
   opacity: 0;
   will-change: opacity;
+  background: rgba(92, 70, 38, 0.48);
 }
 
 .edge-zone-left {
   left: 0;
-  justify-content: flex-start;
-  padding-left: max(18px, 6vw);
-  background: linear-gradient(90deg, rgba(203, 166, 99, 0.24) 0%, rgba(203, 166, 99, 0.08) 68%, rgba(203, 166, 99, 0) 100%);
-  border-right: 1px solid rgba(203, 166, 99, 0.18);
+  border-right: 1px solid rgba(203, 166, 99, 0.46);
 }
 
 .edge-zone-right {
   right: 0;
-  justify-content: flex-end;
-  padding-right: max(18px, 6vw);
-  background: linear-gradient(270deg, rgba(203, 166, 99, 0.24) 0%, rgba(203, 166, 99, 0.08) 68%, rgba(203, 166, 99, 0) 100%);
-  border-left: 1px solid rgba(203, 166, 99, 0.18);
-}
-
-.edge-zone svg {
-  width: 30px;
-  height: 30px;
-  color: rgba(240, 235, 225, 0.92);
-  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.65));
+  border-left: 1px solid rgba(203, 166, 99, 0.46);
 }
 
 .edge-zone.is-intro {
@@ -893,7 +879,7 @@ img {
 @keyframes edgeZoneIntro {
   0% { opacity: 0; }
   18% { opacity: 1; }
-  72% { opacity: 0.92; }
+  74% { opacity: 0.96; }
   100% { opacity: 0; }
 }
 
