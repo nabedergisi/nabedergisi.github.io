@@ -562,13 +562,13 @@
 
     const startTime = performance.now();
     const tick = (now) => {
-      const t = Math.min(1, (now - startTime) / durationMs);
+      const t = Math.max(0, Math.min(1, (now - startTime) / durationMs));
       let eased;
       if (curve === 'out') {
-        // Sürükleme bırakınca anında yumuşak devam edip yavaşça durur
-        eased = 1 - Math.pow(1 - t, 2.2);
+        // Sürükleme bırakınca yumuşak ve yavaşça süzülerek durur
+        eased = 1 - Math.pow(1 - t, 1.8);
       } else {
-        // Kenar dokunuşunda baştan sona sakin, eşit tempolu akış (ani fırlama yok)
+        // Kenar dokunuşunda baştan sona sakin, ağır, eşit tempolu akış
         eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
       }
       applyTrackX(startX + delta * eased);
@@ -582,7 +582,7 @@
     state.track.rafId = requestAnimationFrame(tick);
   }
 
-  function goToSlide(index, durationMs = 1050, curve = 'sine') {
+  function goToSlide(index, durationMs = 1200, curve = 'sine') {
     if (!state.activeIssue) return;
     resetZoom(false);
     const clampedIdx = Math.max(0, Math.min(index, maxSlideIndex()));
@@ -601,7 +601,7 @@
   function goToPage(pageNum, smooth = true) {
     if (!state.activeIssue) return;
     const clamped = Math.max(1, Math.min(pageNum, state.activeIssue.pages));
-    goToSlide(clamped - 1, smooth ? 1050 : 0, 'sine');
+    goToSlide(clamped - 1, smooth ? 1200 : 0, 'sine');
   }
 
   function setCurrentPage(pageNum) {
@@ -861,7 +861,7 @@
 
       const targetX = -targetIdx * vw;
       const remainingRatio = Math.min(1, Math.abs(targetX - state.track.x) / vw);
-      const duration = Math.max(460, Math.round(1000 * remainingRatio));
+      const duration = Math.max(650, Math.round(1250 * remainingRatio));
       goToSlide(targetIdx, duration, 'out');
     }
 
@@ -876,7 +876,7 @@
         state.zoom.dragging = false;
         if (state.track.dragging) {
           state.track.dragging = false;
-          goToSlide(state.slideIndex, 600, 'out');
+          goToSlide(state.slideIndex, 700, 'out');
         }
         clearTimeout(singleTapTimer);
         return;
@@ -929,7 +929,7 @@
 
         const minX = -maxSlideIndex() * slideWidth();
         const maxX = 0;
-        let nextX = state.track.originX + dx * 0.88;
+        let nextX = state.track.originX + dx * 0.78;
         if (nextX > maxX) nextX = maxX + (nextX - maxX) * 0.22;
         if (nextX < minX) nextX = minX + (nextX - minX) * 0.22;
         applyTrackX(nextX);
@@ -970,7 +970,7 @@
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.activeIssue && state.slideIndex < maxSlideIndex()) {
-          goToSlide(state.slideIndex + 1, 1050, 'sine');
+          goToSlide(state.slideIndex + 1, 1200, 'sine');
         }
         return;
       }
@@ -978,7 +978,7 @@
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.slideIndex > 0) {
-          goToSlide(state.slideIndex - 1, 1050, 'sine');
+          goToSlide(state.slideIndex - 1, 1200, 'sine');
         }
         return;
       }
@@ -1006,12 +1006,12 @@
       if (Math.abs(primary) < 18) return;
       e.preventDefault();
       const now = Date.now();
-      if (now - wheelLock < 780) return;
+      if (now - wheelLock < 900) return;
       wheelLock = now;
       if (primary > 0 && state.slideIndex < maxSlideIndex()) {
-        goToSlide(state.slideIndex + 1, 1050, 'sine');
+        goToSlide(state.slideIndex + 1, 1200, 'sine');
       } else if (primary < 0 && state.slideIndex > 0) {
-        goToSlide(state.slideIndex - 1, 1050, 'sine');
+        goToSlide(state.slideIndex - 1, 1200, 'sine');
       }
     }, { passive: false });
 
@@ -1024,10 +1024,10 @@
         else closeReader(false);
       } else if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
-        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, 1050, 'sine');
+        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, 1200, 'sine');
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, 1050, 'sine');
+        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, 1200, 'sine');
       } else if (e.key.toLowerCase() === 'g') {
         if (state.thumbsOpen) closeThumbs(false);
         else openThumbs(false);
