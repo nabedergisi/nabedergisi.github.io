@@ -17,7 +17,7 @@
     issues: [],
     sort: 'newest',
     progress: loadJSON(STORAGE_PROGRESS_KEY, {}),
-    prefs: loadJSON(STORAGE_PREFS_KEY, { mode: 'horizontal', hintSeen: false }),
+    prefs: loadJSON(STORAGE_PREFS_KEY, { hintSeen: false }),
     activeIssue: null,
     currentPage: 1,
     hudVisible: true,
@@ -56,10 +56,6 @@
     readerIssueNum: document.getElementById('reader-issue-num'),
     readerIssueTitle: document.getElementById('reader-issue-title'),
     btnCloseReader: document.getElementById('btn-close-reader'),
-    btnModeToggle: document.getElementById('btn-mode-toggle'),
-    iconModeH: document.getElementById('icon-mode-h'),
-    iconModeV: document.getElementById('icon-mode-v'),
-    modeLabel: document.getElementById('mode-label'),
     btnThumbs: document.getElementById('btn-thumbs'),
     pageCounter: document.getElementById('page-counter'),
     pageSlider: document.getElementById('page-slider'),
@@ -158,7 +154,6 @@
 
   async function init() {
     bindEvents();
-    applyModeUI();
 
     try {
       const res = await fetch(`katalog.json?v=${Date.now()}`, { cache: 'no-cache' });
@@ -555,17 +550,10 @@
     const slide = dom.readerTrack.querySelector(`.page-slide[data-page="${clamped}"]`);
     if (!slide) return;
 
-    if (state.prefs.mode === 'horizontal') {
-      dom.readerStage.scrollTo({
-        left: slide.offsetLeft,
-        behavior: smooth ? 'smooth' : 'auto'
-      });
-    } else {
-      dom.readerStage.scrollTo({
-        top: slide.offsetTop,
-        behavior: smooth ? 'smooth' : 'auto'
-      });
-    }
+    dom.readerStage.scrollTo({
+      left: slide.offsetLeft,
+      behavior: smooth ? 'smooth' : 'auto'
+    });
 
     setCurrentPage(clamped);
   }
@@ -602,22 +590,9 @@
       if (!state.activeIssue) return;
 
       let detected = state.currentPage;
-      if (state.prefs.mode === 'horizontal') {
-        const vw = dom.readerStage.clientWidth || window.innerWidth;
-        if (vw > 0) {
-          detected = Math.round(dom.readerStage.scrollLeft / vw) + 1;
-        }
-      } else {
-        const mid = dom.readerStage.scrollTop + dom.readerStage.clientHeight * 0.45;
-        const slides = dom.readerTrack.querySelectorAll('.page-slide');
-        for (const sl of slides) {
-          const top = sl.offsetTop;
-          const bottom = top + sl.offsetHeight;
-          if (mid >= top && mid < bottom) {
-            detected = Number(sl.dataset.page);
-            break;
-          }
-        }
+      const vw = dom.readerStage.clientWidth || window.innerWidth;
+      if (vw > 0) {
+        detected = Math.round(dom.readerStage.scrollLeft / vw) + 1;
       }
 
       if (detected > state.activeIssue.pages) {
@@ -627,24 +602,6 @@
         setCurrentPage(detected);
       }
     });
-  }
-
-  function toggleReadingMode() {
-    state.prefs.mode = state.prefs.mode === 'horizontal' ? 'vertical' : 'horizontal';
-    saveJSON(STORAGE_PREFS_KEY, state.prefs);
-    applyModeUI();
-    if (state.activeIssue) {
-      requestAnimationFrame(() => goToPage(state.currentPage, false));
-    }
-  }
-
-  function applyModeUI() {
-    const isH = state.prefs.mode === 'horizontal';
-    dom.readerStage.classList.toggle('mode-horizontal', isH);
-    dom.readerStage.classList.toggle('mode-vertical', !isH);
-    dom.iconModeH.classList.toggle('hidden', !isH);
-    dom.iconModeV.classList.toggle('hidden', isH);
-    dom.modeLabel.textContent = isH ? 'Yatay' : 'Dikey';
   }
 
   function toggleHUD(force = null) {
@@ -826,7 +783,6 @@
 
     // Okuyucu kontrolleri
     dom.btnCloseReader.addEventListener('click', () => closeReader(false));
-    dom.btnModeToggle.addEventListener('click', toggleReadingMode);
     dom.btnThumbs.addEventListener('click', () => openThumbs(false));
     dom.btnCloseThumbs.addEventListener('click', () => closeThumbs(false));
     dom.thumbsBackdrop.addEventListener('click', () => closeThumbs(false));
@@ -959,11 +915,11 @@
         }
         const vw = window.innerWidth;
         const ratio = tapX / vw;
-        if (state.prefs.mode === 'horizontal' && ratio > 0.74) {
+        if (ratio > 0.74) {
           if (state.activeIssue && state.currentPage < state.activeIssue.pages) {
             goToPage(state.currentPage + 1, true);
           }
-        } else if (state.prefs.mode === 'horizontal' && ratio < 0.26) {
+        } else if (ratio < 0.26) {
           if (state.currentPage > 1) {
             goToPage(state.currentPage - 1, true);
           }

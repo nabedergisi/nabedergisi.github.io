@@ -755,35 +755,7 @@ img {
   gap: 8px;
 }
 
-.mode-chip {
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(20, 19, 17, 0.72);
-  border: 1px solid rgba(240, 235, 225, 0.12);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: var(--ink);
-  transition: transform 0.12s ease, background 0.18s ease;
-}
-
-.mode-chip:active {
-  transform: scale(0.93);
-  background: rgba(240, 235, 225, 0.14);
-}
-
-.mode-chip svg {
-  width: 16px;
-  height: 16px;
-  color: var(--brass);
-}
-
-/* Okuma Sahnesi */
+/* Okuma Sahnesi — Yalnızca Yatay Panoramik Akış */
 .reader-stage {
   position: relative;
   flex: 1;
@@ -798,7 +770,6 @@ img {
   display: none;
 }
 
-/* YATAY PANORAMİK MOD (Avangart dergilerin kesintisiz sağ-sol akışı için varsayılan) */
 .reader-stage.mode-horizontal {
   overflow-x: auto;
   overflow-y: hidden;
@@ -840,40 +811,6 @@ img {
   overflow: hidden;
   will-change: transform;
   transform-origin: center center;
-}
-
-/* DİKEY KESİNTİSİZ MOD */
-.reader-stage.mode-vertical {
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y pinch-zoom;
-}
-
-.reader-stage.mode-vertical .reader-track {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  gap: 6px;
-  padding: var(--safe-top) 0 calc(24px + var(--safe-bottom));
-}
-
-.reader-stage.mode-vertical .page-slide {
-  width: 100%;
-  max-width: 540px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.reader-stage.mode-vertical .page-frame {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 459 / 816;
-  background: #0e0e0d;
-  overflow: hidden;
 }
 
 /* Sayfa Görüntüsü & Yükleme Durumu */
