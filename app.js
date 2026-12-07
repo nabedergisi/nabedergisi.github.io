@@ -42,8 +42,6 @@
   const dom = {
     libraryView: document.getElementById('library-view'),
     brandLink: document.getElementById('brand-link'),
-    resumePill: document.getElementById('resume-pill'),
-    resumePillLabel: document.getElementById('resume-pill-label'),
     issueCountBadge: document.getElementById('issue-count-badge'),
     featuredSection: document.getElementById('featured-section'),
     magazineGrid: document.getElementById('magazine-grid'),
@@ -187,15 +185,6 @@
     const total = state.issues.length;
     dom.issueCountBadge.textContent = total === 1 ? '1 SAYI' : `${total} SAYI`;
 
-    const lastRead = getLastReadIssue();
-    if (lastRead) {
-      dom.resumePillLabel.textContent = `№ ${pad3(lastRead.issue.id)} · s. ${lastRead.page}`;
-      dom.resumePill.classList.remove('hidden');
-      dom.resumePill.onclick = () => openIssue(lastRead.issue.tag, lastRead.page);
-    } else {
-      dom.resumePill.classList.add('hidden');
-    }
-
     if (total === 0) {
       dom.featuredSection.innerHTML = '';
       dom.magazineGrid.innerHTML = '';
@@ -243,7 +232,6 @@
             <span>№ ${pad3(issue.id)}</span>
           </div>
           <h1 class="featured-title">${escapeHTML(issue.title)}</h1>
-          <blockquote class="featured-verse">${escapeHTML(issue.nabe)}</blockquote>
           <div class="featured-meta">
             <span><strong>${issue.pages}</strong> sayfa</span>
             ${issue.published_at ? `<span>·</span><span>${formatDateTR(issue.published_at)}</span>` : ''}
