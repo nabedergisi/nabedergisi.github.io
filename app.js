@@ -26,6 +26,8 @@
     observer: null,
     track: {
       x: 0,
+      targetX: 0,
+      rafId: null,
       dragging: false,
       startX: 0,
       originX: 0,
@@ -522,12 +524,38 @@
      Sayfa Gezintisi — Yavaş ve Akıcı GPU Panoramik Geçiş
      ------------------------------------------------------------------------ */
 
+  const EASE_TAP = 'cubic-bezier(0.42, 0, 0.28, 1)';
+  const EASE_SWIPE = 'cubic-bezier(0.32, 0.04, 0.24, 1)';
+
   function slideWidth() {
     return dom.readerStage.clientWidth || window.innerWidth || 1;
   }
 
   function maxSlideIndex() {
     return state.activeIssue ? state.activeIssue.pages : 0;
+  }
+
+  function stopDragLerp() {
+    if (state.track.rafId) {
+      cancelAnimationFrame(state.track.rafId);
+      state.track.rafId = null;
+    }
+  }
+
+  function startDragLerp() {
+    if (state.track.rafId) return;
+    const step = () => {
+      if (!state.track.dragging) {
+        state.track.rafId = null;
+        return;
+      }
+      const diff = state.track.targetX - state.track.x;
+      state.track.x = Math.abs(diff) < 0.25 ? state.track.targetX : state.track.x + diff * 0.16;
+      dom.readerTrack.style.transition = 'none';
+      dom.readerTrack.style.transform = `translate3d(${state.track.x}px, 0, 0)`;
+      state.track.rafId = requestAnimationFrame(step);
+    };
+    state.track.rafId = requestAnimationFrame(step);
   }
 
   function getRenderedTrackX() {
@@ -543,21 +571,23 @@
     return state.track.x;
   }
 
-  function setTrackPosition(x, durationMs = 0) {
+  function setTrackPosition(x, durationMs = 0, easing = EASE_TAP) {
+    stopDragLerp();
     state.track.x = x;
+    state.track.targetX = x;
     dom.readerTrack.style.transition = durationMs > 0
-      ? `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`
+      ? `transform ${durationMs}ms ${easing}`
       : 'none';
     dom.readerTrack.style.transform = `translate3d(${x}px, 0, 0)`;
   }
 
-  function goToSlide(index, durationMs = 680) {
+  function goToSlide(index, durationMs = 1050, easing = EASE_TAP) {
     if (!state.activeIssue) return;
     resetZoom(false);
     const clampedIdx = Math.max(0, Math.min(index, maxSlideIndex()));
     state.slideIndex = clampedIdx;
     const targetX = -clampedIdx * slideWidth();
-    setTrackPosition(targetX, durationMs);
+    setTrackPosition(targetX, durationMs, easing);
 
     const pageNum = Math.min(clampedIdx + 1, state.activeIssue.pages);
     setCurrentPage(pageNum);
@@ -566,7 +596,7 @@
   function goToPage(pageNum, smooth = true) {
     if (!state.activeIssue) return;
     const clamped = Math.max(1, Math.min(pageNum, state.activeIssue.pages));
-    goToSlide(clamped - 1, smooth ? 680 : 0);
+    goToSlide(clamped - 1, smooth ? 1050 : 0, EASE_TAP);
   }
 
   function setCurrentPage(pageNum) {
@@ -813,6 +843,7 @@
     function finishTrackSwipe() {
       if (!state.track.dragging) return;
       state.track.dragging = false;
+      stopDragLerp();
       const vw = slideWidth();
       const totalDx = state.track.lastX - state.track.startX;
       const vel = state.track.velocity;
@@ -824,8 +855,8 @@
         targetIdx = Math.max(0, state.slideIndex - 1);
       }
 
-      const duration = targetIdx === state.slideIndex ? 500 : 640;
-      goToSlide(targetIdx, duration);
+      const duration = targetIdx === state.slideIndex ? 760 : 950;
+      goToSlide(targetIdx, duration, EASE_SWIPE);
     }
 
     dom.readerStage.addEventListener('pointerdown', (e) => {
@@ -839,7 +870,8 @@
         state.zoom.dragging = false;
         if (state.track.dragging) {
           state.track.dragging = false;
-          goToSlide(state.slideIndex, 460);
+          stopDragLerp();
+          goToSlide(state.slideIndex, 720, EASE_SWIPE);
         }
         clearTimeout(singleTapTimer);
         return;
@@ -863,9 +895,11 @@
         state.track.dragging = true;
         state.track.startX = e.clientX;
         state.track.originX = liveX;
+        state.track.targetX = liveX;
         state.track.lastX = e.clientX;
         state.track.lastT = performance.now();
         state.track.velocity = 0;
+        startDragLerp();
       }
     });
 
@@ -893,10 +927,10 @@
 
         const minX = -maxSlideIndex() * slideWidth();
         const maxX = 0;
-        let nextX = state.track.originX + dx * 0.9;
-        if (nextX > maxX) nextX = maxX + (nextX - maxX) * 0.25;
-        if (nextX < minX) nextX = minX + (nextX - minX) * 0.25;
-        setTrackPosition(nextX, 0);
+        let nextX = state.track.originX + dx * 0.65;
+        if (nextX > maxX) nextX = maxX + (nextX - maxX) * 0.22;
+        if (nextX < minX) nextX = minX + (nextX - minX) * 0.22;
+        state.track.targetX = nextX;
       }
     });
 
@@ -918,7 +952,8 @@
           finishTrackSwipe();
         } else {
           state.track.dragging = false;
-          goToSlide(state.slideIndex, 420);
+          stopDragLerp();
+          goToSlide(state.slideIndex, 680, EASE_SWIPE);
         }
       }
       if (e.target.closest('.epilogue-card')) return;
@@ -948,11 +983,11 @@
         const ratio = tapX / vw;
         if (ratio > 0.74) {
           if (state.activeIssue && state.slideIndex < maxSlideIndex()) {
-            goToSlide(state.slideIndex + 1, 680);
+            goToSlide(state.slideIndex + 1, 1050, EASE_TAP);
           }
         } else if (ratio < 0.26) {
           if (state.slideIndex > 0) {
-            goToSlide(state.slideIndex - 1, 680);
+            goToSlide(state.slideIndex - 1, 1050, EASE_TAP);
           }
         } else {
           toggleHUD();
@@ -968,12 +1003,12 @@
       if (Math.abs(primary) < 18) return;
       e.preventDefault();
       const now = Date.now();
-      if (now - wheelLock < 520) return;
+      if (now - wheelLock < 780) return;
       wheelLock = now;
       if (primary > 0 && state.slideIndex < maxSlideIndex()) {
-        goToSlide(state.slideIndex + 1, 680);
+        goToSlide(state.slideIndex + 1, 1050, EASE_TAP);
       } else if (primary < 0 && state.slideIndex > 0) {
-        goToSlide(state.slideIndex - 1, 680);
+        goToSlide(state.slideIndex - 1, 1050, EASE_TAP);
       }
     }, { passive: false });
 
@@ -986,10 +1021,10 @@
         else closeReader(false);
       } else if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
-        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, 680);
+        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, 1050, EASE_TAP);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, 680);
+        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, 1050, EASE_TAP);
       } else if (e.key.toLowerCase() === 'g') {
         if (state.thumbsOpen) closeThumbs(false);
         else openThumbs(false);
