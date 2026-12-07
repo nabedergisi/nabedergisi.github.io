@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <div class="grain-layer" aria-hidden="true"></div>
@@ -102,6 +102,18 @@
       <div id="reader-track" class="reader-track"></div>
     </div>
 
+    <!-- KENAR DOKUNMA ALANLARI (Açılışta 1 sn efekt) -->
+    <div id="edge-zone-left" class="edge-zone edge-zone-left" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 18l-6-6 6-6"/>
+      </svg>
+    </div>
+    <div id="edge-zone-right" class="edge-zone edge-zone-right" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18l6-6-6-6"/>
+      </svg>
+    </div>
+
     <!-- YAKINLAŞTIRMA GÖSTERGESİ -->
     <button type="button" id="zoom-reset-pill" class="zoom-reset-pill hidden" aria-label="Yakınlaştırmayı sıfırla">
       Yakınlaştırmayı Kapat
@@ -150,6 +162,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>

@@ -26,14 +26,7 @@
     observer: null,
     track: {
       x: 0,
-      targetX: 0,
-      rafId: null,
-      dragging: false,
-      startX: 0,
-      originX: 0,
-      lastX: 0,
-      lastT: 0,
-      velocity: 0
+      rafId: null
     },
     zoom: {
       active: false,
@@ -61,6 +54,8 @@
     readerView: document.getElementById('reader-view'),
     readerStage: document.getElementById('reader-stage'),
     readerTrack: document.getElementById('reader-track'),
+    edgeZoneLeft: document.getElementById('edge-zone-left'),
+    edgeZoneRight: document.getElementById('edge-zone-right'),
     readerIssueNum: document.getElementById('reader-issue-num'),
     readerIssueTitle: document.getElementById('reader-issue-title'),
     btnCloseReader: document.getElementById('btn-close-reader'),
@@ -319,8 +314,30 @@
     goToPage(state.currentPage, false);
     updatePageIndicators(state.currentPage);
     preloadAround(state.currentPage);
+    flashEdgeZonesIntro();
 
     document.title = `${issue.title} · Nabe Dergisi`;
+  }
+
+  function flashEdgeZonesIntro() {
+    [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => {
+      if (!el) return;
+      el.classList.remove('is-intro', 'is-pulse');
+      void el.offsetWidth;
+      el.classList.add('is-intro');
+    });
+    clearTimeout(state.edgeIntroTimer);
+    state.edgeIntroTimer = setTimeout(() => {
+      [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro'));
+    }, 1100);
+  }
+
+  function pulseEdgeZone(side) {
+    const el = side === 'left' ? dom.edgeZoneLeft : dom.edgeZoneRight;
+    if (!el) return;
+    el.classList.remove('is-intro', 'is-pulse');
+    void el.offsetWidth;
+    el.classList.add('is-pulse');
   }
 
   function closeReader(fromHistory = false) {
@@ -335,8 +352,9 @@
 
     state.activeIssue = null;
     stopTrackAnim();
+    clearTimeout(state.edgeIntroTimer);
+    [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro', 'is-pulse'));
     state.slideIndex = 0;
-    state.track.dragging = false;
     state.track.x = 0;
     dom.readerTrack.style.transition = 'none';
     dom.readerTrack.style.transform = 'translate3d(0, 0, 0)';
@@ -835,7 +853,7 @@
       }
     });
 
-    // Akıllı dokunma: akıcı yatay kaydırma, kenar tıklama, orta HUD, çift dokunma yakınlaştırma, çoklu parmak koruması
+    // Akıllı dokunma: yalnızca kenarlara dokunarak sayfa geçişi, orta HUD/çift dokunma zoom (sürükleyerek sayfa geçişi kapalı)
     const activePointers = new Set();
     let pointerDownX = 0;
     let pointerDownY = 0;
@@ -844,26 +862,6 @@
     let multiTouch = false;
     let lastTapTime = 0;
     let singleTapTimer = null;
-
-    function finishTrackSwipe() {
-      if (!state.track.dragging) return;
-      state.track.dragging = false;
-      const vw = slideWidth();
-      const totalDx = state.track.lastX - state.track.startX;
-      const vel = state.track.velocity;
-      let targetIdx = state.slideIndex;
-
-      if (totalDx < -vw * 0.14 || (vel < -0.22 && totalDx < -18)) {
-        targetIdx = Math.min(maxSlideIndex(), state.slideIndex + 1);
-      } else if (totalDx > vw * 0.14 || (vel > 0.22 && totalDx > 18)) {
-        targetIdx = Math.max(0, state.slideIndex - 1);
-      }
-
-      const targetX = -targetIdx * vw;
-      const remainingRatio = Math.min(1, Math.abs(targetX - state.track.x) / vw);
-      const duration = Math.max(650, Math.round(1250 * remainingRatio));
-      goToSlide(targetIdx, duration, 'out');
-    }
 
     dom.readerStage.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.epilogue-card')) return;
@@ -874,10 +872,6 @@
         multiTouch = true;
         moved = true;
         state.zoom.dragging = false;
-        if (state.track.dragging) {
-          state.track.dragging = false;
-          goToSlide(state.slideIndex, 700, 'out');
-        }
         clearTimeout(singleTapTimer);
         return;
       }
@@ -894,14 +888,6 @@
         state.zoom.startY = e.clientY;
         state.zoom.originTx = state.zoom.tx;
         state.zoom.originTy = state.zoom.ty;
-      } else if (state.activeIssue) {
-        stopTrackAnim();
-        state.track.dragging = true;
-        state.track.startX = e.clientX;
-        state.track.originX = state.track.x;
-        state.track.lastX = e.clientX;
-        state.track.lastT = performance.now();
-        state.track.velocity = 0;
       }
     });
 
@@ -909,37 +895,19 @@
       if (multiTouch) return;
       const dx = e.clientX - pointerDownX;
       const dy = e.clientY - pointerDownY;
-      if (Math.hypot(dx, dy) > 8) moved = true;
+      if (Math.hypot(dx, dy) > 10) moved = true;
 
       if (state.zoom.active && state.zoom.dragging) {
         state.zoom.tx = state.zoom.originTx + (e.clientX - state.zoom.startX);
         state.zoom.ty = state.zoom.originTy + (e.clientY - state.zoom.startY);
         clampZoomOffsets();
         applyZoomTransform(false);
-        return;
-      }
-
-      if (state.track.dragging && state.activeIssue) {
-        const now = performance.now();
-        const dt = Math.max(1, now - state.track.lastT);
-        const instVel = (e.clientX - state.track.lastX) / dt;
-        state.track.velocity = state.track.velocity * 0.6 + instVel * 0.4;
-        state.track.lastX = e.clientX;
-        state.track.lastT = now;
-
-        const minX = -maxSlideIndex() * slideWidth();
-        const maxX = 0;
-        let nextX = state.track.originX + dx * 0.78;
-        if (nextX > maxX) nextX = maxX + (nextX - maxX) * 0.22;
-        if (nextX < minX) nextX = minX + (nextX - minX) * 0.22;
-        applyTrackX(nextX);
       }
     });
 
     dom.readerStage.addEventListener('pointercancel', (e) => {
       activePointers.delete(e.pointerId);
       state.zoom.dragging = false;
-      finishTrackSwipe();
       moved = true;
       clearTimeout(singleTapTimer);
     });
@@ -949,15 +917,10 @@
       if (state.zoom.dragging) {
         state.zoom.dragging = false;
       }
-      if (state.track.dragging && moved) {
-        finishTrackSwipe();
-      } else {
-        state.track.dragging = false;
-      }
       if (e.target.closest('.epilogue-card')) return;
 
       const dt = Date.now() - pointerDownTime;
-      if (moved || multiTouch || dt > 300) {
+      if (moved || multiTouch || dt > 320) {
         if (activePointers.size === 0) multiTouch = false;
         return;
       }
@@ -965,11 +928,12 @@
       const vw = window.innerWidth;
       const ratio = e.clientX / vw;
 
-      // Kenarlara tek dokunuş: sıfır gecikmeyle anında yavaş ve akıcı geçiş başlat
+      // Kenarlara tek dokunuş: sıfır gecikmeyle yavaş ve akıcı sayfa geçişi
       if (!state.zoom.active && ratio > 0.74) {
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.activeIssue && state.slideIndex < maxSlideIndex()) {
+          pulseEdgeZone('right');
           goToSlide(state.slideIndex + 1, 1200, 'sine');
         }
         return;
@@ -978,6 +942,7 @@
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.slideIndex > 0) {
+          pulseEdgeZone('left');
           goToSlide(state.slideIndex - 1, 1200, 'sine');
         }
         return;
@@ -997,23 +962,6 @@
         toggleHUD();
       }, 240);
     });
-
-    // Masaüstü tekerlek / trackpad akıcı geçişi
-    let wheelLock = 0;
-    dom.readerStage.addEventListener('wheel', (e) => {
-      if (!state.activeIssue || state.zoom.active || state.thumbsOpen) return;
-      const primary = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (Math.abs(primary) < 18) return;
-      e.preventDefault();
-      const now = Date.now();
-      if (now - wheelLock < 900) return;
-      wheelLock = now;
-      if (primary > 0 && state.slideIndex < maxSlideIndex()) {
-        goToSlide(state.slideIndex + 1, 1200, 'sine');
-      } else if (primary < 0 && state.slideIndex > 0) {
-        goToSlide(state.slideIndex - 1, 1200, 'sine');
-      }
-    }, { passive: false });
 
     // Masaüstü klavye kısayolları
     window.addEventListener('keydown', (e) => {

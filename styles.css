@@ -847,6 +847,64 @@ img {
   transform: translateX(-50%) scale(0.95);
 }
 
+/* Kenar dokunma alanı görsel efekti (dergi açılışında 1 sn parlar) */
+.edge-zone {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 26vw;
+  z-index: 112;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  will-change: opacity;
+}
+
+.edge-zone-left {
+  left: 0;
+  justify-content: flex-start;
+  padding-left: max(18px, 6vw);
+  background: linear-gradient(90deg, rgba(203, 166, 99, 0.24) 0%, rgba(203, 166, 99, 0.08) 68%, rgba(203, 166, 99, 0) 100%);
+  border-right: 1px solid rgba(203, 166, 99, 0.18);
+}
+
+.edge-zone-right {
+  right: 0;
+  justify-content: flex-end;
+  padding-right: max(18px, 6vw);
+  background: linear-gradient(270deg, rgba(203, 166, 99, 0.24) 0%, rgba(203, 166, 99, 0.08) 68%, rgba(203, 166, 99, 0) 100%);
+  border-left: 1px solid rgba(203, 166, 99, 0.18);
+}
+
+.edge-zone svg {
+  width: 30px;
+  height: 30px;
+  color: rgba(240, 235, 225, 0.92);
+  filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.65));
+}
+
+.edge-zone.is-intro {
+  animation: edgeZoneIntro 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.edge-zone.is-pulse {
+  animation: edgeZonePulse 0.32s ease-out forwards;
+}
+
+@keyframes edgeZoneIntro {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  65% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+@keyframes edgeZonePulse {
+  0% { opacity: 0; }
+  25% { opacity: 0.55; }
+  100% { opacity: 0; }
+}
+
 /* Sayı Sonu Kapanış Kartı */
 .epilogue-slide {
   padding: 28px 24px;
