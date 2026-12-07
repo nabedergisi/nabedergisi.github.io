@@ -733,11 +733,8 @@ img {
 }
 
 .reader-stage.mode-horizontal {
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pinch-zoom;
+  overflow: hidden;
+  touch-action: pinch-zoom;
 }
 
 .reader-stage.mode-horizontal .reader-track {
@@ -746,14 +743,14 @@ img {
   align-items: center;
   height: 100dvh;
   width: max-content;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 
 .reader-stage.mode-horizontal .page-slide {
   flex: 0 0 100vw;
   width: 100vw;
   height: 100dvh;
-  scroll-snap-align: center;
-  scroll-snap-stop: always;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -848,33 +845,6 @@ img {
 
 .zoom-reset-pill:active {
   transform: translateX(-50%) scale(0.95);
-}
-
-/* İlk açılış ipucu */
-.swipe-hint {
-  position: fixed;
-  bottom: calc(86px + var(--safe-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 118;
-  padding: 9px 16px;
-  border-radius: 999px;
-  background: rgba(14, 13, 12, 0.88);
-  border: 1px solid rgba(240, 235, 225, 0.14);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-  white-space: nowrap;
-  pointer-events: none;
-  animation: hintPulse 3.6s var(--ease-out) forwards;
-}
-
-@keyframes hintPulse {
-  0% { opacity: 0; transform: translate(-50%, 8px); }
-  12% { opacity: 1; transform: translate(-50%, 0); }
-  80% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -4px); }
 }
 
 /* Sayı Sonu Kapanış Kartı */
