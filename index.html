@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0a">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Nabe Dergisi">
+  <meta name="description" content="Nabe Dergisi — Avangart Türkçe dijital sanat ve edebiyat dergilerini indirmeden doğrudan okuyun.">
+  <title>Nabe Dergisi</title>
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain-layer" aria-hidden="true"></div>
+
+  <!-- KÜTÜPHANE / ANA SAYFA -->
+  <div id="library-view" class="library-view">
+    <header class="masthead">
+      <div class="masthead-inner">
+        <a href="./" class="brand" id="brand-link" aria-label="Nabe Dergisi Ana Sayfa">
+          <span class="brand-word">NABE</span>
+          <span class="brand-sub">DERGİSİ</span>
+        </a>
+        <div class="masthead-right">
+          <button type="button" id="resume-pill" class="resume-pill hidden" aria-label="Kaldığın yerden devam et">
+            <span class="resume-dot" aria-hidden="true"></span>
+            <span id="resume-pill-label">Devam Et</span>
+          </button>
+          <span id="issue-count-badge" class="count-badge" aria-live="polite">—</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- ÖNE ÇIKAN SON SAYI -->
+      <section id="featured-section" class="featured-section" aria-label="Son Sayı">
+        <div class="featured-skeleton" id="featured-skeleton">
+          <div class="skeleton-cover"></div>
+          <div class="skeleton-lines">
+            <div class="sk-line sk-sm"></div>
+            <div class="sk-line sk-lg"></div>
+            <div class="sk-line sk-md"></div>
+            <div class="sk-line sk-md"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ARŞİV / TÜM SAYILAR -->
+      <section class="shelf-section" aria-labelledby="shelf-heading">
+        <div class="shelf-header">
+          <h2 id="shelf-heading" class="shelf-title">Tüm Sayılar</h2>
+          <div class="shelf-rule" aria-hidden="true"></div>
+          <div class="sort-switch" role="group" aria-label="Sıralama">
+            <button type="button" class="sort-btn is-active" data-sort="newest" id="sort-newest">Yeni</button>
+            <button type="button" class="sort-btn" data-sort="number" id="sort-number">Sıra</button>
+          </div>
+        </div>
+
+        <div id="magazine-grid" class="magazine-grid" role="list"></div>
+
+        <div id="empty-state" class="empty-state hidden">
+          <p class="empty-quote">Henüz yayınlanmış sayı bulunmuyor.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span class="footer-brand">Nabe Dergisi</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span class="footer-note">İndirmeden doğrudan okuma arşivi</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- TAM EKRAN OKUYUCU -->
+  <div id="reader-view" class="reader-view hidden" role="dialog" aria-modal="true" aria-label="Dergi Okuyucu">
+    <!-- ÜST BAR (Auto-hide) -->
+    <header id="reader-topbar" class="reader-topbar">
+      <button type="button" id="btn-close-reader" class="icon-btn" aria-label="Kütüphaneye dön">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="reader-meta">
+        <span id="reader-issue-num" class="reader-issue-num">№ 001</span>
+        <h2 id="reader-issue-title" class="reader-issue-title">Nabe</h2>
+      </div>
+
+      <div class="reader-actions">
+        <button type="button" id="btn-mode-toggle" class="mode-chip" aria-label="Okuma yönünü değiştir">
+          <svg id="icon-mode-h" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="7" height="14" rx="1.5"/>
+            <rect x="14" y="5" width="7" height="14" rx="1.5"/>
+          </svg>
+          <svg id="icon-mode-v" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="3" width="14" height="7" rx="1.5"/>
+            <rect x="5" y="14" width="14" height="7" rx="1.5"/>
+          </svg>
+          <span id="mode-label">Yatay</span>
+        </button>
+
+        <button type="button" id="btn-thumbs" class="icon-btn" aria-label="Tüm sayfaları gör">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.2"/>
+            <rect x="14" y="3.5" width="6.5" height="6.5" rx="1.2"/>
+            <rect x="3.5" y="14" width="6.5" height="6.5" rx="1.2"/>
+            <rect x="14" y="14" width="6.5" height="6.5" rx="1.2"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- SAYFA AKIŞ ALANI -->
+    <div id="reader-stage" class="reader-stage mode-horizontal" tabindex="0">
+      <div id="reader-track" class="reader-track"></div>
+    </div>
+
+    <!-- YAKINLAŞTIRMA GÖSTERGESİ -->
+    <button type="button" id="zoom-reset-pill" class="zoom-reset-pill hidden" aria-label="Yakınlaştırmayı sıfırla">
+      Yakınlaştırmayı Kapat
+    </button>
+
+    <!-- İLK AÇILIŞ MİNİ İPUCU (Sadece 1 kez gösterilir) -->
+    <div id="swipe-hint" class="swipe-hint hidden" aria-hidden="true">
+      <span>Kaydırarak sayfaları çevir · Çift dokunarak yakınlaştır</span>
+    </div>
+
+    <!-- ALT SCRUBBER BAR (Auto-hide) -->
+    <footer id="reader-bottombar" class="reader-bottombar">
+      <div class="scrubber-row">
+        <span id="page-counter" class="page-counter">01 / 32</span>
+        <div class="slider-wrap">
+          <input type="range" id="page-slider" class="page-slider" min="1" max="32" value="1" step="1" aria-label="Sayfa seçici">
+        </div>
+        <div class="nav-arrows">
+          <button type="button" id="btn-prev-page" class="mini-nav-btn" aria-label="Önceki sayfa">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+          </button>
+          <button type="button" id="btn-next-page" class="mini-nav-btn" aria-label="Sonraki sayfa">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- SÜREKLİ İNCE İLERLEME ÇİZGİSİ -->
+    <div class="edge-progress" aria-hidden="true">
+      <div id="edge-progress-fill" class="edge-progress-fill"></div>
+    </div>
+
+    <!-- SAYFA ÖNİZLEME ÇEKMECESİ (Bottom Sheet) -->
+    <div id="thumbs-overlay" class="thumbs-overlay hidden" role="dialog" aria-modal="true" aria-label="Sayfa listesi">
+      <div class="thumbs-backdrop" id="thumbs-backdrop"></div>
+      <div class="thumbs-sheet">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-header">
+          <span class="sheet-title">Sayfalar</span>
+          <button type="button" id="btn-close-thumbs" class="sheet-close-btn" aria-label="Kapat">Kapat</button>
+        </div>
+        <div id="thumbs-grid" class="thumbs-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

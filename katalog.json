@@ -1,0 +1,42 @@
+{
+  "site": "Nabe Dergisi",
+  "updated_at": "2026-12-07T16:58:49Z",
+  "issues": [
+    {
+      "id": 2,
+      "tag": "nabe-002",
+      "title": "KEFİLSİZ DİRİLİK",
+      "nabe": "ne bir veba geçti buradan ne de kıtlık\nama birbirimizin diriliğine kefil olacak\ntek bir şahit kalmadı",
+      "pages": 32,
+      "width": 1020,
+      "height": 1814,
+      "published_at": "2026-12-07T08:23:59Z",
+      "cover": "sayilar/nabe-002/kapak.webp",
+      "pages_dir": "sayilar/nabe-002"
+    },
+    {
+      "id": 1,
+      "tag": "nabe-001",
+      "title": "GİTMEDİĞİM YOLLAR",
+      "nabe": "yazgı desem uzak bir trenin düdüğü gibi keserdi nefesimi\nhiç gitmediğim yolların yorgunluğu miras kalmıştı adımlarıma",
+      "pages": 32,
+      "width": 1020,
+      "height": 1814,
+      "published_at": "2026-12-07T04:21:54Z",
+      "cover": "sayilar/nabe-001/kapak.webp",
+      "pages_dir": "sayilar/nabe-001"
+    },
+    {
+      "id": 9,
+      "tag": "nabe-009",
+      "title": "ŞARKI DEĞİL",
+      "nabe": "varsın zındanların uğultusu vursun kulaklarımıza\nyaşamak bizimçün dokunaklı bir şarkı değil ki",
+      "pages": 32,
+      "width": 1020,
+      "height": 1814,
+      "published_at": "2026-12-06T16:49:21Z",
+      "cover": "sayilar/nabe-009/kapak.webp",
+      "pages_dir": "sayilar/nabe-009"
+    }
+  ]
+}
