@@ -225,7 +225,7 @@
     const prog = getIssueProgress(issue.tag);
     const hasResume = prog && prog.page > 1 && !prog.completed;
     const ctaText = hasResume
-      ? `Kaldığın Yerden Devam Et · s. ${prog.page}`
+      ? `Devam Et · Sayfa ${prog.page}`
       : prog && prog.completed
         ? 'Yeniden Oku'
         : 'Dergiyi Oku';
@@ -422,12 +422,37 @@
       img.alt = `${issue.title} — Sayfa ${p}`;
       img.decoding = 'async';
       img.draggable = false;
-      img.dataset.src = pageUrl(issue, p);
+      const url = pageUrl(issue, p);
+      img.dataset.src = url;
 
-      img.addEventListener('load', () => {
+      const markLoaded = () => {
         img.classList.add('is-loaded');
         placeholder.classList.add('is-hidden');
+      };
+
+      img.addEventListener('load', markLoaded);
+      img.addEventListener('error', () => {
+        const tries = Number(img.dataset.retries || '0');
+        if (tries < 3) {
+          img.dataset.retries = String(tries + 1);
+          setTimeout(() => {
+            if (!state.activeIssue) return;
+            img.src = `${url}?r=${tries + 1}`;
+          }, 350 * (tries + 1));
+        } else {
+          placeholder.innerHTML = `<span>${pad2(p)} · Tekrar dene</span>`;
+        }
       });
+
+      if (Math.abs(p - state.currentPage) <= 2) {
+        img.dataset.loaded = '1';
+        img.loading = 'eager';
+        if (p === state.currentPage) img.fetchPriority = 'high';
+        img.src = url;
+        if (img.complete && img.naturalWidth > 0) {
+          markLoaded();
+        }
+      }
 
       frame.appendChild(placeholder);
       frame.appendChild(img);
@@ -472,10 +497,17 @@
     const slide = dom.readerTrack.querySelector(`.page-slide[data-page="${pageNum}"]`);
     if (!slide) return;
     const img = slide.querySelector('.page-img');
-    if (!img || img.dataset.loaded) return;
-    img.dataset.loaded = '1';
-    if (highPriority) img.fetchPriority = 'high';
-    img.src = img.dataset.src;
+    const placeholder = slide.querySelector('.page-placeholder');
+    if (!img) return;
+    if (!img.dataset.loaded) {
+      img.dataset.loaded = '1';
+      if (highPriority) img.fetchPriority = 'high';
+      img.src = img.dataset.src;
+    }
+    if (img.complete && img.naturalWidth > 0) {
+      img.classList.add('is-loaded');
+      if (placeholder) placeholder.classList.add('is-hidden');
+    }
   }
 
   function preloadAround(pageNum) {
@@ -712,13 +744,36 @@
     const issue = state.activeIssue;
     dom.thumbsGrid.innerHTML = Array.from({ length: issue.pages }, (_, i) => {
       const p = i + 1;
+      const loadAttr = p <= 16 ? 'eager' : 'lazy';
       return `
         <button type="button" class="thumb-item ${p === state.currentPage ? 'is-current' : ''}" data-thumb-page="${p}" aria-label="Sayfa ${p}">
-          <img class="thumb-img" src="${pageUrl(issue, p)}" alt="Sayfa ${p}" loading="lazy" decoding="async">
+          <span class="thumb-ratio">
+            <img class="thumb-img" src="${pageUrl(issue, p)}" alt="Sayfa ${p}" loading="${loadAttr}" decoding="async">
+          </span>
           <span class="thumb-num">${pad2(p)}</span>
         </button>
       `;
     }).join('');
+
+    dom.thumbsGrid.querySelectorAll('.thumb-img').forEach((img, idx) => {
+      const baseSrc = img.getAttribute('src');
+      const onLoad = () => img.classList.add('is-loaded');
+      if (img.complete && img.naturalWidth > 0) {
+        onLoad();
+      } else {
+        img.addEventListener('load', onLoad, { once: true });
+        img.addEventListener('error', () => {
+          const tries = Number(img.dataset.retries || '0');
+          if (tries < 3) {
+            img.dataset.retries = String(tries + 1);
+            setTimeout(() => {
+              if (!state.thumbsOpen) return;
+              img.src = `${baseSrc}?r=${tries + 1}`;
+            }, 250 * (tries + 1) + (idx % 6) * 80);
+          }
+        });
+      }
+    });
 
     dom.thumbsOverlay.classList.remove('hidden');
 
