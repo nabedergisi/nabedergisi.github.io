@@ -226,11 +226,6 @@
           ` : ''}
         </button>
         <div class="featured-info">
-          <div class="featured-kicker">
-            <span>SON SAYI</span>
-            <span class="featured-kicker-line" aria-hidden="true"></span>
-            <span>№ ${pad3(issue.id)}</span>
-          </div>
           <h1 class="featured-title">${escapeHTML(issue.title)}</h1>
           <div class="featured-meta">
             <span><strong>${issue.pages}</strong> sayfa</span>
@@ -260,24 +255,15 @@
       const prog = getIssueProgress(issue.tag);
       const pct = prog ? Math.min(100, Math.round((prog.page / issue.pages) * 100)) : 0;
       const startPage = prog && prog.page > 1 && !prog.completed ? prog.page : 1;
-      const statusBadge = prog && prog.completed
-        ? '<span class="mag-read-tag">OKUNDU</span>'
-        : prog && prog.page > 1
-          ? `<span class="mag-read-tag">s.${prog.page}</span>`
-          : '';
-      const firstLine = (issue.nabe || '').split('\n')[0];
 
       return `
         <button type="button" class="mag-card" role="listitem" data-open-tag="${escapeHTML(issue.tag)}" data-open-page="${startPage}" aria-label="${escapeHTML(issue.title)} sayısını aç">
           <div class="mag-cover-wrap">
             <img class="mag-cover-img" src="${escapeHTML(issue.cover)}" alt="${escapeHTML(issue.title)} kapak" loading="lazy" decoding="async">
-            <span class="mag-badge-num">№ ${pad3(issue.id)}</span>
-            ${statusBadge}
             ${pct > 0 ? `<div class="mag-progress-bar"><div class="mag-progress-fill" style="width:${pct}%"></div></div>` : ''}
           </div>
           <div class="mag-caption">
             <h3 class="mag-title">${escapeHTML(issue.title)}</h3>
-            <p class="mag-excerpt">${escapeHTML(firstLine)}</p>
             <span class="mag-meta-line">${issue.pages} sayfa</span>
           </div>
         </button>
@@ -756,17 +742,6 @@
     dom.brandLink.addEventListener('click', (e) => {
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-
-    // Sıralama anahtarı
-    dom.sortButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextSort = btn.dataset.sort;
-        if (state.sort === nextSort) return;
-        state.sort = nextSort;
-        dom.sortButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
-        renderShelf(getSortedIssues());
-      });
     });
 
     // Okuyucu kontrolleri
