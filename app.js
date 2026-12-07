@@ -323,22 +323,14 @@
     if (!state.activeIssue) return;
     [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => {
       if (!el) return;
-      el.classList.remove('is-intro', 'is-pulse');
+      el.classList.remove('is-intro');
       void el.offsetWidth;
       el.classList.add('is-intro');
     });
     clearTimeout(state.edgeIntroTimer);
     state.edgeIntroTimer = setTimeout(() => {
       [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro'));
-    }, 1100);
-  }
-
-  function pulseEdgeZone(side) {
-    const el = side === 'left' ? dom.edgeZoneLeft : dom.edgeZoneRight;
-    if (!el) return;
-    el.classList.remove('is-intro', 'is-pulse');
-    void el.offsetWidth;
-    el.classList.add('is-pulse');
+    }, 2050);
   }
 
   function closeReader(fromHistory = false) {
@@ -349,8 +341,9 @@
     state.activeIssue = null;
     state.introPending = false;
     stopTrackAnim();
+    clearTimeout(state.edgeDelayTimer);
     clearTimeout(state.edgeIntroTimer);
-    [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro', 'is-pulse'));
+    [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro'));
     state.slideIndex = 0;
     state.track.x = 0;
     dom.readerTrack.style.transition = 'none';
@@ -417,7 +410,10 @@
         placeholder.classList.add('is-hidden');
         if (state.introPending && p === state.currentPage) {
           state.introPending = false;
-          requestAnimationFrame(() => flashEdgeZonesIntro());
+          clearTimeout(state.edgeDelayTimer);
+          state.edgeDelayTimer = setTimeout(() => {
+            if (state.activeIssue) flashEdgeZonesIntro();
+          }, 1500);
         }
       };
 
@@ -950,7 +946,6 @@
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.activeIssue && state.slideIndex < maxSlideIndex()) {
-          pulseEdgeZone('right');
           goToSlide(state.slideIndex + 1, 1150);
         }
         return;
@@ -959,7 +954,6 @@
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.slideIndex > 0) {
-          pulseEdgeZone('left');
           goToSlide(state.slideIndex - 1, 1150);
         }
         return;

@@ -887,23 +887,13 @@ img {
 }
 
 .edge-zone.is-intro {
-  animation: edgeZoneIntro 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.edge-zone.is-pulse {
-  animation: edgeZonePulse 0.32s ease-out forwards;
+  animation: edgeZoneIntro 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes edgeZoneIntro {
   0% { opacity: 0; }
-  20% { opacity: 1; }
-  65% { opacity: 0.92; }
-  100% { opacity: 0; }
-}
-
-@keyframes edgeZonePulse {
-  0% { opacity: 0; }
-  25% { opacity: 0.55; }
+  18% { opacity: 1; }
+  72% { opacity: 0.92; }
   100% { opacity: 0; }
 }
 
