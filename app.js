@@ -747,9 +747,7 @@
       const loadAttr = p <= 16 ? 'eager' : 'lazy';
       return `
         <button type="button" class="thumb-item ${p === state.currentPage ? 'is-current' : ''}" data-thumb-page="${p}" aria-label="Sayfa ${p}">
-          <span class="thumb-ratio">
-            <img class="thumb-img" src="${pageUrl(issue, p)}" alt="Sayfa ${p}" loading="${loadAttr}" decoding="async">
-          </span>
+          <img class="thumb-img" src="${pageUrl(issue, p)}" width="459" height="816" alt="Sayfa ${p}" loading="${loadAttr}" decoding="async">
           <span class="thumb-num">${pad2(p)}</span>
         </button>
       `;
