@@ -330,7 +330,7 @@
     clearTimeout(state.edgeIntroTimer);
     state.edgeIntroTimer = setTimeout(() => {
       [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro'));
-    }, 2050);
+    }, 1550);
   }
 
   function closeReader(fromHistory = false) {
@@ -413,7 +413,7 @@
           clearTimeout(state.edgeDelayTimer);
           state.edgeDelayTimer = setTimeout(() => {
             if (state.activeIssue) flashEdgeZonesIntro();
-          }, 1500);
+          }, 500);
         }
       };
 

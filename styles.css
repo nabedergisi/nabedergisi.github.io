@@ -873,7 +873,7 @@ img {
 }
 
 .edge-zone.is-intro {
-  animation: edgeZoneIntro 2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: edgeZoneIntro 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes edgeZoneIntro {
