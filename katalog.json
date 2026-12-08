@@ -1,7 +1,19 @@
 {
   "site": "Nabe Dergisi",
-  "updated_at": "2026-12-07T16:58:49Z",
+  "updated_at": "2026-12-08T01:17:21Z",
   "issues": [
+    {
+      "id": 3,
+      "tag": "nabe-003",
+      "title": "HARİTASIZ SIZI",
+      "nabe": "ne bir ferman okunmuştu\nne de sürüleceğimiz çölün haritası çizilmişti\nkaranlık bir suyun kıyısında\nadı konmamış bir sızıyı emziriyordu gölgelerimiz",
+      "pages": 34,
+      "width": 1020,
+      "height": 1814,
+      "published_at": "2026-12-08T01:15:46Z",
+      "cover": "sayilar/nabe-003/kapak.webp",
+      "pages_dir": "sayilar/nabe-003"
+    },
     {
       "id": 2,
       "tag": "nabe-002",
