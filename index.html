@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <div class="grain-layer" aria-hidden="true"></div>
@@ -37,6 +37,63 @@
     </header>
 
     <main class="main-container">
+      <!-- YAZISIZ SANATSAL RÜZGAR EŞİĞİ (Doğal aşağı kaydırma davetiyesi) -->
+      <div class="wind-threshold" aria-hidden="true">
+        <div class="wind-aura"></div>
+        <svg class="wind-svg" viewBox="0 0 400 340" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="wind-grad-brass" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#cba663" stop-opacity="0"/>
+              <stop offset="32%" stop-color="#cba663" stop-opacity="0.82"/>
+              <stop offset="72%" stop-color="#f0ebe1" stop-opacity="0.58"/>
+              <stop offset="100%" stop-color="#cba663" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="wind-grad-paper" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#f0ebe1" stop-opacity="0"/>
+              <stop offset="38%" stop-color="#f0ebe1" stop-opacity="0.52"/>
+              <stop offset="74%" stop-color="#cba663" stop-opacity="0.68"/>
+              <stop offset="100%" stop-color="#f0ebe1" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="wind-grad-down" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#cba663" stop-opacity="0"/>
+              <stop offset="55%" stop-color="#cba663" stop-opacity="0.62"/>
+              <stop offset="100%" stop-color="#f0ebe1" stop-opacity="0.18"/>
+            </linearGradient>
+          </defs>
+
+          <!-- İnce kalıcı rüzgar izleri -->
+          <g class="wind-traces">
+            <path d="M -18 72 C 74 34, 154 110, 246 82 C 304 64, 336 108, 284 156 C 242 194, 198 228, 200 318"/>
+            <path d="M 418 54 C 326 82, 260 28, 174 98 C 118 144, 146 206, 192 252 C 204 266, 202 294, 200 326"/>
+            <path d="M -12 138 C 90 96, 166 154, 268 130 C 330 116, 374 144, 416 124"/>
+            <path d="M 28 198 C 112 166, 196 142, 232 180 C 254 202, 224 228, 196 212 C 170 198, 184 250, 200 304"/>
+            <path d="M 416 190 C 334 180, 276 220, 222 258 C 208 268, 202 290, 200 322"/>
+            <path d="M 10 28 C 122 66, 246 14, 392 50"/>
+          </g>
+
+          <!-- Akıcı rüzgar şeritleri -->
+          <path class="wind-stream ws-1" pathLength="100" stroke="url(#wind-grad-brass)" d="M -18 72 C 74 34, 154 110, 246 82 C 304 64, 336 108, 284 156 C 242 194, 198 228, 200 318"/>
+          <path class="wind-stream ws-2" pathLength="100" stroke="url(#wind-grad-paper)" d="M 418 54 C 326 82, 260 28, 174 98 C 118 144, 146 206, 192 252 C 204 266, 202 294, 200 326"/>
+          <path class="wind-stream ws-3" pathLength="100" stroke="url(#wind-grad-paper)" d="M -12 138 C 90 96, 166 154, 268 130 C 330 116, 374 144, 416 124"/>
+          <path class="wind-stream ws-4" pathLength="100" stroke="url(#wind-grad-brass)" d="M 28 198 C 112 166, 196 142, 232 180 C 254 202, 224 228, 196 212 C 170 198, 184 250, 200 304"/>
+          <path class="wind-stream ws-5" pathLength="100" stroke="url(#wind-grad-brass)" d="M 416 190 C 334 180, 276 220, 222 258 C 208 268, 202 290, 200 322"/>
+          <path class="wind-stream ws-6" pathLength="100" stroke="url(#wind-grad-paper)" d="M 10 28 C 122 66, 246 14, 392 50"/>
+
+          <!-- Rüzgarda süzülen pirinç ve kağıt zerrecikleri -->
+          <circle class="wind-mote wm-1" cx="92" cy="84" r="1.7"/>
+          <circle class="wind-mote wm-2" cx="274" cy="72" r="1.3"/>
+          <circle class="wind-mote wm-3" cx="152" cy="148" r="1.5"/>
+          <circle class="wind-mote wm-4" cx="308" cy="168" r="1.8"/>
+          <circle class="wind-mote wm-5" cx="176" cy="214" r="1.2"/>
+          <circle class="wind-mote wm-6" cx="234" cy="236" r="1.5"/>
+
+          <!-- Aşağı doğru süzülen yazısız akış ucu -->
+          <line class="wind-stem" x1="200" y1="264" x2="200" y2="318" stroke="url(#wind-grad-down)"/>
+          <path class="wind-tail wt-1" d="M 193 302 L 200 310 L 207 302"/>
+          <path class="wind-tail wt-2" d="M 193 314 L 200 322 L 207 314"/>
+        </svg>
+      </div>
+
       <!-- ÖNE ÇIKAN SON SAYI -->
       <section id="featured-section" class="featured-section" aria-label="Son Sayı">
         <div class="featured-skeleton" id="featured-skeleton">
@@ -108,10 +165,13 @@
 
     <!-- ADRES ÇUBUĞU GİZLEME İPUCU (Yalnızca mobil adres çubuğu açıkken görünür) -->
     <div id="bar-hide-pill" class="bar-hide-pill hidden" aria-hidden="true">
-      <svg class="bar-hide-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 15l-6-6-6 6"/>
-      </svg>
-      <span>Adres çubuğunu gizlemek için yukarı kaydır</span>
+      <span class="bar-hide-label">Kaydırın</span>
+      <span class="bar-hide-arrow-track">
+        <svg class="bar-hide-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V5"/>
+          <path d="M5 12l7-7 7 7"/>
+        </svg>
+      </span>
     </div>
 
     <!-- YAKINLAŞTIRMA GÖSTERGESİ -->
@@ -167,6 +227,6 @@
   <div id="vp-svh" class="vp-probe vp-probe-svh" aria-hidden="true"></div>
   <div id="vp-dvh" class="vp-probe vp-probe-dvh" aria-hidden="true"></div>
 
-  <script src="app.js?v=15" defer></script>
+  <script src="app.js?v=16" defer></script>
 </body>
 </html>
