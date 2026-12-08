@@ -64,10 +64,63 @@ body {
   overscroll-behavior-y: contain;
 }
 
+html.reader-open,
 body.reader-open {
+  background-color: #060605;
+  overscroll-behavior-y: none;
+}
+
+body.reader-open .library-view {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Mobil adres çubuğu gizlenirken yeterli dikey kaydırma pisti sağlar; kilitlenince de kalır ki scrollY sıfırlanmasın */
+body.reader-open::after {
+  content: '';
+  display: block;
+  height: 120vh;
+  background: #060605;
+  pointer-events: none;
+}
+
+@supports (height: 120lvh) {
+  body.reader-open::after {
+    height: 120lvh;
+  }
+}
+
+body.reader-open.reader-bar-locked {
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
+}
+
+body.reader-open.reader-bar-unlock {
+  overflow-x: hidden;
+  overflow-y: visible;
+  overscroll-behavior-y: none;
+  touch-action: pan-y pinch-zoom;
+}
+
+body.reader-open.reader-bar-unlock .reader-view {
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: auto;
+  touch-action: pan-y pinch-zoom;
+}
+
+body.reader-open.reader-bar-unlock .reader-stage.mode-horizontal {
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: auto;
+  touch-action: pan-y pinch-zoom;
+}
+
+body.reader-open.reader-bar-unlock .reader-stage.mode-horizontal .page-slide,
+body.reader-open.reader-bar-unlock .reader-stage.mode-horizontal .page-frame {
+  overflow: hidden;
+  overflow: clip;
 }
 
 button,
@@ -638,7 +691,7 @@ img {
 
 /* Üst HUD Bar */
 .reader-topbar {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -828,7 +881,7 @@ img {
 }
 
 .zoom-reset-pill {
-  position: fixed;
+  position: absolute;
   bottom: calc(82px + var(--safe-bottom));
   left: 50%;
   transform: translateX(-50%);
@@ -849,9 +902,60 @@ img {
   transform: translateX(-50%) scale(0.95);
 }
 
-/* Kenar dokunma alanı görsel efekti (dergi açılışında görselden 1.5 sn sonra 2 sn görünür) */
+/* Mobil adres çubuğu gizleme ipucu (yalnızca adres çubuğu açıkken görünür) */
+.bar-hide-pill {
+  position: absolute;
+  top: calc(70px + var(--safe-top));
+  left: 50%;
+  transform: translate3d(-50%, -6px, 0);
+  z-index: 126;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px 8px 11px;
+  border-radius: 999px;
+  background: rgba(14, 13, 11, 0.88);
+  border: 1px solid rgba(203, 166, 99, 0.36);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.26s ease, transform 0.26s var(--ease-out), top 0.24s var(--ease-out);
+}
+
+.bar-hide-pill.is-visible {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0);
+}
+
+.reader-view.hud-hidden .bar-hide-pill {
+  top: calc(16px + var(--safe-top));
+}
+
+.bar-hide-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--brass);
+  animation: barChevronFloat 1.5s var(--ease-out) infinite;
+}
+
+@keyframes barChevronFloat {
+  0%, 100% { transform: translateY(1.5px); opacity: 0.72; }
+  50% { transform: translateY(-2.5px); opacity: 1; }
+}
+
+/* Kenar dokunma alanı görsel efekti (dergi açılışında görselden 0.5 sn sonra 1.5 sn görünür) */
 .edge-zone {
-  position: fixed;
+  position: absolute;
   top: 0;
   bottom: 0;
   width: 26vw;
@@ -969,7 +1073,7 @@ img {
 
 /* Alt Scrubber Bar */
 .reader-bottombar {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
@@ -1089,9 +1193,9 @@ img {
   height: 18px;
 }
 
-/* Sürekli ince ilerleme çizgisi */
+/* İnce ilerleme çizgisi (yalnızca menüler açıkken görünür) */
 .edge-progress {
-  position: fixed;
+  position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
@@ -1099,6 +1203,12 @@ img {
   background: rgba(240, 235, 225, 0.06);
   z-index: 125;
   pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s var(--ease-out);
+}
+
+.reader-view.hud-hidden .edge-progress {
+  opacity: 0;
+  transform: translateY(100%);
 }
 
 .edge-progress-fill {
@@ -1107,6 +1217,21 @@ img {
   background: var(--brass);
   transition: width 0.2s var(--ease-out);
 }
+
+/* Mobil adres çubuğu görünürlük ölçüm probları */
+.vp-probe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  pointer-events: none;
+  visibility: hidden;
+  contain: strict;
+}
+
+.vp-probe-lvh { height: 100lvh; }
+.vp-probe-svh { height: 100svh; }
+.vp-probe-dvh { height: 100dvh; }
 
 /* ==========================================================================
    SAYFA ÖNİZLEME ÇEKMECESİ (Bottom Sheet)

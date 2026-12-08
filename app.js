@@ -24,6 +24,14 @@
     hudVisible: true,
     thumbsOpen: false,
     introPending: false,
+    savedLibraryScrollY: 0,
+    barLocked: false,
+    touchActive: false,
+    barLockTimer: null,
+    barPillDelayTimer: null,
+    barPillHideTimer: null,
+    pageTurnsWithBar: 0,
+    lastSlideWidth: 0,
     track: {
       x: 0,
       anim: null
@@ -56,6 +64,7 @@
     readerTrack: document.getElementById('reader-track'),
     edgeZoneLeft: document.getElementById('edge-zone-left'),
     edgeZoneRight: document.getElementById('edge-zone-right'),
+    barHidePill: document.getElementById('bar-hide-pill'),
     readerIssueNum: document.getElementById('reader-issue-num'),
     readerIssueTitle: document.getElementById('reader-issue-title'),
     btnCloseReader: document.getElementById('btn-close-reader'),
@@ -70,7 +79,11 @@
     thumbsOverlay: document.getElementById('thumbs-overlay'),
     thumbsBackdrop: document.getElementById('thumbs-backdrop'),
     btnCloseThumbs: document.getElementById('btn-close-thumbs'),
-    thumbsGrid: document.getElementById('thumbs-grid')
+    thumbsGrid: document.getElementById('thumbs-grid'),
+
+    vpLvh: document.getElementById('vp-lvh'),
+    vpSvh: document.getElementById('vp-svh'),
+    vpDvh: document.getElementById('vp-dvh')
   };
 
   /* ------------------------------------------------------------------------
@@ -281,6 +294,121 @@
   }
 
   /* ------------------------------------------------------------------------
+     Mobil Adres Çubuğu Algılama, Kaydırarak Gizleme & Otomatik Kilitleme
+     ------------------------------------------------------------------------ */
+
+  function getViewportMetrics() {
+    const lvh = dom.vpLvh ? dom.vpLvh.getBoundingClientRect().height : 0;
+    const svh = dom.vpSvh ? dom.vpSvh.getBoundingClientRect().height : 0;
+    const dvh = dom.vpDvh ? dom.vpDvh.getBoundingClientRect().height : 0;
+    const barHeight = Math.max(0, lvh - svh);
+    const hasCollapsibleBar = lvh > 0 && svh > 0 && barHeight >= 24;
+    const liveDvh = dvh > 0 ? dvh : window.innerHeight;
+    const remainingBar = hasCollapsibleBar ? Math.max(0, lvh - liveDvh) : 0;
+    const barVisible = hasCollapsibleBar && remainingBar >= Math.max(14, barHeight * 0.35);
+    const barCollapsed = !hasCollapsibleBar || remainingBar <= Math.max(6, barHeight * 0.15);
+    return { lvh, svh, dvh: liveDvh, barHeight, hasCollapsibleBar, remainingBar, barVisible, barCollapsed };
+  }
+
+  function hideBarHidePill() {
+    clearTimeout(state.barPillDelayTimer);
+    clearTimeout(state.barPillHideTimer);
+    if (!dom.barHidePill) return;
+    dom.barHidePill.classList.remove('is-visible');
+    state.barPillHideTimer = setTimeout(() => {
+      if (dom.barHidePill && !dom.barHidePill.classList.contains('is-visible')) {
+        dom.barHidePill.classList.add('hidden');
+      }
+    }, 280);
+  }
+
+  function showBarHidePill(delayMs = 0, autoHideMs = 6000) {
+    if (!dom.barHidePill || !state.activeIssue || state.barLocked || state.thumbsOpen || state.zoom.active) return;
+    clearTimeout(state.barPillDelayTimer);
+    clearTimeout(state.barPillHideTimer);
+
+    const reveal = () => {
+      if (!state.activeIssue || state.barLocked || state.thumbsOpen || state.zoom.active) return;
+      if (!getViewportMetrics().barVisible) return;
+      dom.barHidePill.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        if (dom.barHidePill && !dom.barHidePill.classList.contains('hidden')) {
+          dom.barHidePill.classList.add('is-visible');
+        }
+      });
+      if (autoHideMs > 0) {
+        state.barPillHideTimer = setTimeout(() => hideBarHidePill(), autoHideMs);
+      }
+    };
+
+    if (delayMs > 0) {
+      state.barPillDelayTimer = setTimeout(reveal, delayMs);
+    } else {
+      reveal();
+    }
+  }
+
+  function setReaderBarMode(locked) {
+    state.barLocked = locked;
+    document.documentElement.classList.toggle('reader-bar-locked', locked);
+    document.documentElement.classList.toggle('reader-bar-unlock', !locked);
+    document.body.classList.toggle('reader-bar-locked', locked);
+    document.body.classList.toggle('reader-bar-unlock', !locked);
+  }
+
+  function lockAddressBar() {
+    clearTimeout(state.barLockTimer);
+    setReaderBarMode(true);
+    hideBarHidePill();
+  }
+
+  function unlockAddressBar(showCue = false, cueDelayMs = 350) {
+    clearTimeout(state.barLockTimer);
+    setReaderBarMode(false);
+    if (showCue) {
+      showBarHidePill(cueDelayMs, 6500);
+    }
+  }
+
+  function scheduleBarLockCheck(delayMs = 200) {
+    clearTimeout(state.barLockTimer);
+    state.barLockTimer = setTimeout(() => {
+      if (!state.activeIssue) return;
+      if (state.touchActive) {
+        scheduleBarLockCheck(150);
+        return;
+      }
+      if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+      const m = getViewportMetrics();
+      if (m.barCollapsed) {
+        lockAddressBar();
+      } else if (m.barVisible && state.barLocked) {
+        unlockAddressBar(true, 250);
+      }
+    }, delayMs);
+  }
+
+  function syncAddressBarState(isInitialOpen = false) {
+    if (!state.activeIssue) return;
+    if (window.visualViewport && window.visualViewport.scale > 1.05) return;
+
+    const m = getViewportMetrics();
+    if (m.barCollapsed) {
+      if (isInitialOpen) {
+        lockAddressBar();
+      } else {
+        hideBarHidePill();
+        scheduleBarLockCheck(180);
+      }
+    } else if (m.barVisible) {
+      clearTimeout(state.barLockTimer);
+      if (isInitialOpen || state.barLocked) {
+        unlockAddressBar(true, 350);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      Okuyucu Açma / Kapatma & Android Geri Tuşu Entegrasyonu
      ------------------------------------------------------------------------ */
 
@@ -288,12 +416,18 @@
     const issue = state.issues.find((it) => it.tag === tag);
     if (!issue) return;
 
+    const wasReaderOpen = Boolean(state.activeIssue);
+    if (!wasReaderOpen) {
+      state.savedLibraryScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    }
+
     const saved = getIssueProgress(tag);
     const initialPage = startPage || (saved && saved.page > 1 && !saved.completed ? saved.page : 1);
 
     state.activeIssue = issue;
     state.currentPage = Math.max(1, Math.min(initialPage, issue.pages));
     state.hudVisible = true;
+    state.pageTurnsWithBar = 0;
     resetZoom(false);
 
     dom.readerIssueNum.textContent = `No ${pad3(issue.id)}`;
@@ -301,7 +435,9 @@
     dom.pageSlider.max = String(issue.pages);
     dom.pageSlider.value = String(state.currentPage);
     dom.readerView.classList.remove('hud-hidden', 'hidden');
+    document.documentElement.classList.add('reader-open');
     document.body.classList.add('reader-open');
+    syncAddressBarState(true);
 
     if (!fromHistory) {
       const targetHash = `#oku/${issue.tag}`;
@@ -311,6 +447,7 @@
     }
 
     state.introPending = true;
+    state.lastSlideWidth = slideWidth();
     buildReaderTrack(issue);
     goToPage(state.currentPage, false);
     updatePageIndicators(state.currentPage);
@@ -340,9 +477,13 @@
 
     state.activeIssue = null;
     state.introPending = false;
+    state.barLocked = false;
+    state.touchActive = false;
     stopTrackAnim();
     clearTimeout(state.edgeDelayTimer);
     clearTimeout(state.edgeIntroTimer);
+    clearTimeout(state.barLockTimer);
+    hideBarHidePill();
     [dom.edgeZoneLeft, dom.edgeZoneRight].forEach((el) => el && el.classList.remove('is-intro'));
     state.slideIndex = 0;
     state.track.x = 0;
@@ -350,7 +491,8 @@
     dom.readerTrack.style.transform = 'translate3d(0, 0, 0)';
     dom.readerView.classList.add('hidden');
     dom.readerTrack.innerHTML = '';
-    document.body.classList.remove('reader-open');
+    document.documentElement.classList.remove('reader-open', 'reader-bar-locked', 'reader-bar-unlock');
+    document.body.classList.remove('reader-open', 'reader-bar-locked', 'reader-bar-unlock');
     document.title = 'Nabe Dergisi';
 
     if (!fromHistory && location.hash.startsWith('#oku/')) {
@@ -358,6 +500,11 @@
     }
 
     renderLibrary();
+
+    const targetScroll = state.savedLibraryScrollY || 0;
+    if (Math.abs((window.scrollY || 0) - targetScroll) > 2) {
+      window.scrollTo({ top: targetScroll, behavior: 'instant' });
+    }
   }
 
   function syncFromHash() {
@@ -609,6 +756,13 @@
     const targetX = -clampedIdx * slideWidth();
     const pageNum = Math.min(clampedIdx + 1, state.activeIssue.pages);
 
+    if (!state.barLocked && prevIdx !== clampedIdx) {
+      state.pageTurnsWithBar += 1;
+      if (state.pageTurnsWithBar >= 2) {
+        hideBarHidePill();
+      }
+    }
+
     // Sadece aktif geçişteki sayfaları GPU'da görünür tut, uzak sayfaları gizle
     updateVisibleSlides(prevIdx, clampedIdx);
     loadPageImage(pageNum, true);
@@ -661,6 +815,9 @@
   function toggleHUD(force = null) {
     state.hudVisible = force === null ? !state.hudVisible : force;
     dom.readerView.classList.toggle('hud-hidden', !state.hudVisible);
+    if (state.hudVisible && !state.barLocked && getViewportMetrics().barVisible) {
+      showBarHidePill(0, 5000);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -716,6 +873,7 @@
 
     dom.readerStage.classList.add('is-zoomed');
     dom.zoomResetPill.classList.remove('hidden');
+    hideBarHidePill();
     toggleHUD(false);
     applyZoomTransform(true);
   }
@@ -750,6 +908,7 @@
   function openThumbs(fromHistory = false) {
     if (!state.activeIssue) return;
     resetZoom(false);
+    hideBarHidePill();
     state.thumbsOpen = true;
 
     const issue = state.activeIssue;
@@ -1010,9 +1169,63 @@
       syncFromHash();
     });
 
-    // Ekran döndürme hizalaması
+    // Mobil adres çubuğu değişim gözlemcileri (kapanır kapanmaz kilitle, açılırsa tekrar izin ver)
+    if (typeof ResizeObserver === 'function') {
+      const vpObserver = new ResizeObserver(() => {
+        if (state.activeIssue) syncAddressBarState(false);
+      });
+      if (dom.vpDvh) vpObserver.observe(dom.vpDvh);
+      if (dom.vpLvh) vpObserver.observe(dom.vpLvh);
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        if (state.activeIssue) syncAddressBarState(false);
+      });
+    }
+
+    window.addEventListener('touchstart', () => {
+      if (state.activeIssue) state.touchActive = true;
+    }, { passive: true });
+
+    const onTouchFinish = (e) => {
+      if (!e.touches || e.touches.length === 0) {
+        state.touchActive = false;
+        if (state.activeIssue && !state.barLocked) {
+          syncAddressBarState(false);
+        }
+      }
+    };
+    window.addEventListener('touchend', onTouchFinish, { passive: true });
+    window.addEventListener('touchcancel', onTouchFinish, { passive: true });
+
+    window.addEventListener('scroll', () => {
+      if (state.activeIssue && !state.barLocked) {
+        syncAddressBarState(false);
+      }
+    }, { passive: true });
+
+    if ('onscrollend' in window) {
+      window.addEventListener('scrollend', () => {
+        if (state.activeIssue && !state.barLocked) {
+          scheduleBarLockCheck(80);
+        }
+      }, { passive: true });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.activeIssue) {
+        setTimeout(() => syncAddressBarState(false), 180);
+      }
+    });
+
+    // Ekran döndürme / genişlik değişimi hizalaması
     window.addEventListener('resize', () => {
-      if (state.activeIssue && !state.zoom.active) {
+      if (!state.activeIssue) return;
+      syncAddressBarState(false);
+      const w = slideWidth();
+      if (!state.zoom.active && w !== state.lastSlideWidth) {
+        state.lastSlideWidth = w;
         goToSlide(state.slideIndex, 0);
       }
     });
