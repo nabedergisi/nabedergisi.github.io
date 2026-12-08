@@ -1,7 +1,7 @@
 {
   "name": "Nabe Dergisi",
   "short_name": "Nabe",
-  "description": "Avangart Türkçe dijital sanat ve edebiyat dergileri — indirmeden doğrudan okuyun.",
+  "description": "Nabe Dergisi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
