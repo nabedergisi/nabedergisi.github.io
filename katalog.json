@@ -1,7 +1,19 @@
 {
   "site": "Nabe Dergisi",
-  "updated_at": "2026-12-08T01:17:21Z",
+  "updated_at": "2026-12-08T04:19:41Z",
   "issues": [
+    {
+      "id": 4,
+      "tag": "nabe-004",
+      "title": "DUDAKTAKİ TABUR",
+      "nabe": "artık kimse bize haber vermeyecek\nhemen şu tepenin ardında\nsaldırmaya hazır ve müsellah bir düşman taburu durduğunu\nçünkü gerçekten yok böyle bir ordu\nbir düşmanımız kaldı kendi dudaklarımız arasında",
+      "pages": 34,
+      "width": 1020,
+      "height": 1814,
+      "published_at": "2026-12-08T04:18:01Z",
+      "cover": "sayilar/nabe-004/kapak.webp",
+      "pages_dir": "sayilar/nabe-004"
+    },
     {
       "id": 3,
       "tag": "nabe-003",
