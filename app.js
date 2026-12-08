@@ -123,7 +123,20 @@
   }
 
   function pageUrl(issue, pageNum) {
-    return `${issue.pages_dir}/${pad2(pageNum)}.webp`;
+    const ext = issue.format || 'webp';
+    return `${issue.pages_dir}/${pad2(pageNum)}.${ext}`;
+  }
+
+  function thumbUrl(issue, pageNum) {
+    if (issue.thumbs_dir) {
+      return `${issue.thumbs_dir}/${pad2(pageNum)}.webp`;
+    }
+    return pageUrl(issue, pageNum);
+  }
+
+  function coverUrl(issue) {
+    const v = issue.width || 1;
+    return `${issue.cover}?v=${v}`;
   }
 
   function getIssueProgress(tag) {
@@ -235,7 +248,7 @@
     dom.featuredSection.innerHTML = `
       <article class="featured-card">
         <button type="button" class="featured-cover-btn" data-open-tag="${escapeHTML(issue.tag)}" data-open-page="${startPage}" aria-label="${escapeHTML(issue.title)} sayısını oku">
-          <img class="featured-cover-img" src="${escapeHTML(issue.cover)}" alt="${escapeHTML(issue.title)} kapak" decoding="async" fetchpriority="high">
+          <img class="featured-cover-img" src="${escapeHTML(coverUrl(issue))}" alt="${escapeHTML(issue.title)} kapak" decoding="async" fetchpriority="high">
           ${prog && prog.page > 1 ? `
             <div class="mag-progress-bar">
               <div class="mag-progress-fill" style="width:${Math.round((prog.page / issue.pages) * 100)}%"></div>
@@ -276,7 +289,7 @@
       return `
         <button type="button" class="mag-card" role="listitem" data-open-tag="${escapeHTML(issue.tag)}" data-open-page="${startPage}" aria-label="${escapeHTML(issue.title)} sayısını aç">
           <div class="mag-cover-wrap">
-            <img class="mag-cover-img" src="${escapeHTML(issue.cover)}" alt="${escapeHTML(issue.title)} kapak" loading="lazy" decoding="async">
+            <img class="mag-cover-img" src="${escapeHTML(coverUrl(issue))}" alt="${escapeHTML(issue.title)} kapak" loading="lazy" decoding="async">
             ${pct > 0 ? `<div class="mag-progress-bar"><div class="mag-progress-fill" style="width:${pct}%"></div></div>` : ''}
           </div>
           <div class="mag-caption">
@@ -584,7 +597,7 @@
         }
       });
 
-      if (Math.abs(p - state.currentPage) <= 2) {
+      if (Math.abs(p - state.currentPage) <= 1) {
         img.dataset.loaded = '1';
         img.loading = 'eager';
         if (p === state.currentPage) img.fetchPriority = 'high';
@@ -649,12 +662,19 @@
     }
   }
 
+  function getPreloadOffsets() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && (conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g')) {
+      return [1, -1];
+    }
+    return [1, -1, 2, -2];
+  }
+
   function preloadAround(pageNum) {
     if (!state.activeIssue) return;
     const max = state.activeIssue.pages;
     loadPageImage(pageNum, true);
-    const offsets = [1, -1, 2, -2, 3];
-    for (const d of offsets) {
+    for (const d of getPreloadOffsets()) {
       const target = pageNum + d;
       if (target >= 1 && target <= max) {
         loadPageImage(target, false);
@@ -917,7 +937,7 @@
       const loadAttr = p <= 16 ? 'eager' : 'lazy';
       return `
         <button type="button" class="thumb-item ${p === state.currentPage ? 'is-current' : ''}" data-thumb-page="${p}" aria-label="Sayfa ${p}">
-          <img class="thumb-img" src="${pageUrl(issue, p)}" width="459" height="816" alt="Sayfa ${p}" loading="${loadAttr}" decoding="async">
+          <img class="thumb-img" src="${thumbUrl(issue, p)}" width="220" height="391" alt="Sayfa ${p}" loading="${loadAttr}" decoding="async">
           <span class="thumb-num">${pad2(p)}</span>
         </button>
       `;
