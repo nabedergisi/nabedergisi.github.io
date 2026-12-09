@@ -1,7 +1,21 @@
 {
   "site": "Nabe Dergisi",
-  "updated_at": "2026-12-08T08:10:46Z",
+  "updated_at": "2026-12-09T01:16:46Z",
   "issues": [
+    {
+      "id": 5,
+      "tag": "nabe-005",
+      "title": "YIRTICI TEBESSÜM",
+      "nabe": "şimdi gülüşlerimiz yırtıcı gülüşlerimiz korkunç\nağır kara bir zırh taşıdığımızdan",
+      "pages": 36,
+      "width": 1377,
+      "height": 2448,
+      "format": "avif",
+      "published_at": "2026-12-09T01:15:50Z",
+      "cover": "sayilar/nabe-005/kapak.webp",
+      "pages_dir": "sayilar/nabe-005",
+      "thumbs_dir": "sayilar/nabe-005/thumbs"
+    },
     {
       "id": 4,
       "tag": "nabe-004",
