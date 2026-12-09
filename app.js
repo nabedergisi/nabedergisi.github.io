@@ -8,6 +8,7 @@
 
   const STORAGE_PROGRESS_KEY = 'nabe_dergisi_progress_v1';
   const STORAGE_PREFS_KEY = 'nabe_dergisi_prefs_v1';
+  const PAGE_TURN_MS = 1200;
   const MONTHS_TR = [
     'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
     'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
@@ -840,7 +841,7 @@
       ],
       {
         duration: durationMs,
-        easing: 'cubic-bezier(0.37, 0, 0.23, 1)',
+        easing: 'linear',
         fill: 'forwards'
       }
     );
@@ -856,7 +857,7 @@
     };
   }
 
-  function goToSlide(index, durationMs = 1150) {
+  function goToSlide(index, durationMs = PAGE_TURN_MS) {
     if (!state.activeIssue) return;
     resetZoom(false);
 
@@ -887,12 +888,15 @@
     }
 
     if (durationMs > 0) {
+      // Kalan mesafeye göre süreyi oranla: yarıda dokunulsa bile piksel hızı sabit kalır
+      const distPages = Math.abs(targetX - state.track.x) / width;
+      const effectiveDuration = Math.round(durationMs * distPages);
       // Geçiş sırasında yalnızca [prevIdx..clampedIdx] görünür olsun; normal +1/-1 geçişte 0 DOM değişimi
       ensureSlideRangeVisible(prevIdx, clampedIdx);
       loadPageImage(pageNum, true);
       state.currentPage = pageNum;
       recordProgress(state.activeIssue, pageNum, false);
-      animateTrackTo(targetX, durationMs, () => {
+      animateTrackTo(targetX, effectiveDuration, () => {
         if (!state.activeIssue) return;
         state.postTurnRaf = requestAnimationFrame(() => {
           state.postTurnRaf = null;
@@ -913,7 +917,7 @@
   function goToPage(pageNum, smooth = true) {
     if (!state.activeIssue) return;
     const clamped = Math.max(1, Math.min(pageNum, state.activeIssue.pages));
-    goToSlide(clamped - 1, smooth ? 1150 : 0);
+    goToSlide(clamped - 1, smooth ? PAGE_TURN_MS : 0);
   }
 
   function setCurrentPage(pageNum) {
@@ -1227,12 +1231,12 @@
       const vw = window.innerWidth;
       const ratio = e.clientX / vw;
 
-      // Kenarlara tek dokunuş: sıfır gecikmeyle yavaş ve akıcı sayfa geçişi
+      // Kenarlara tek dokunuş: sıfır gecikmeyle sabit yavaş sayfa geçişi
       if (!state.zoom.active && ratio > 0.74) {
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.activeIssue && state.slideIndex < maxSlideIndex()) {
-          goToSlide(state.slideIndex + 1, 1150);
+          goToSlide(state.slideIndex + 1, PAGE_TURN_MS);
         }
         return;
       }
@@ -1240,7 +1244,7 @@
         clearTimeout(singleTapTimer);
         lastTapTime = 0;
         if (state.slideIndex > 0) {
-          goToSlide(state.slideIndex - 1, 1150);
+          goToSlide(state.slideIndex - 1, PAGE_TURN_MS);
         }
         return;
       }
@@ -1269,10 +1273,10 @@
         else closeReader(false);
       } else if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
-        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, 1150);
+        if (state.slideIndex < maxSlideIndex()) goToSlide(state.slideIndex + 1, PAGE_TURN_MS);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, 1150);
+        if (state.slideIndex > 0) goToSlide(state.slideIndex - 1, PAGE_TURN_MS);
       } else if (e.key.toLowerCase() === 'g') {
         if (state.thumbsOpen) closeThumbs(false);
         else openThumbs(false);
