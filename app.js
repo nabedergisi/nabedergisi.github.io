@@ -147,8 +147,22 @@
     return `${issue.cover}?v=${v}`;
   }
 
-  function getIssueProgress(tag) {
-    return state.progress[tag] || null;
+  function issueFingerprint(issue) {
+    if (!issue) return '';
+    return `${issue.published_at || ''}|${issue.title || ''}|${issue.pages || ''}`;
+  }
+
+  function getIssueProgress(issueOrTag) {
+    if (!issueOrTag) return null;
+    const isObj = typeof issueOrTag === 'object';
+    const tag = isObj ? issueOrTag.tag : issueOrTag;
+    const prog = state.progress[tag] || null;
+    if (!prog) return null;
+    if (isObj) {
+      const fp = issueFingerprint(issueOrTag);
+      if (prog.fingerprint !== fp) return null;
+    }
+    return prog;
   }
 
   function flushProgress() {
@@ -159,8 +173,11 @@
 
   function recordProgress(issue, pageNum, flushNow = true) {
     const clamped = Math.max(1, Math.min(pageNum, issue.pages));
-    const prev = state.progress[issue.tag] || {};
+    const fp = issueFingerprint(issue);
+    const rawPrev = state.progress[issue.tag];
+    const prev = rawPrev && rawPrev.fingerprint === fp ? rawPrev : {};
     state.progress[issue.tag] = {
+      fingerprint: fp,
       page: clamped,
       maxPage: Math.max(prev.maxPage || 1, clamped),
       completed: prev.completed || clamped >= issue.pages,
@@ -176,7 +193,7 @@
     let best = null;
     let bestTs = 0;
     for (const issue of state.issues) {
-      const p = state.progress[issue.tag];
+      const p = getIssueProgress(issue);
       if (p && p.updatedAt && p.updatedAt > bestTs && p.page > 1 && !p.completed) {
         bestTs = p.updatedAt;
         best = { issue, page: p.page };
@@ -253,7 +270,7 @@
   }
 
   function renderFeatured(issue) {
-    const prog = getIssueProgress(issue.tag);
+    const prog = getIssueProgress(issue);
     const hasResume = prog && prog.page > 1 && !prog.completed;
     const ctaText = hasResume
       ? `Devam Et · Sayfa ${prog.page}`
@@ -299,7 +316,7 @@
 
   function renderShelf(issues) {
     dom.magazineGrid.innerHTML = issues.map((issue) => {
-      const prog = getIssueProgress(issue.tag);
+      const prog = getIssueProgress(issue);
       const pct = prog ? Math.min(100, Math.round((prog.page / issue.pages) * 100)) : 0;
       const startPage = prog && prog.page > 1 && !prog.completed ? prog.page : 1;
 
@@ -451,7 +468,7 @@
       state.savedLibraryScrollY = window.scrollY || document.documentElement.scrollTop || 0;
     }
 
-    const saved = getIssueProgress(tag);
+    const saved = getIssueProgress(issue);
     const initialPage = startPage || (saved && saved.page > 1 && !saved.completed ? saved.page : 1);
 
     state.activeIssue = issue;
